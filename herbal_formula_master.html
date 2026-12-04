@@ -163,10 +163,19 @@ function renderLearn(){
    </div>
   </div>
  </section>`;
- const formulaSearch=$('#searchFormula'); let formulaComposing=false;
- formulaSearch.addEventListener('compositionstart',()=>{formulaComposing=true});
- formulaSearch.addEventListener('compositionend',e=>{formulaComposing=false;searchText=e.target.value;renderLearn()});
- formulaSearch.addEventListener('input',e=>{searchText=e.target.value;if(formulaComposing||e.isComposing)return;renderLearn();const el=$('#searchFormula');if(el){el.focus();el.setSelectionRange(searchText.length,searchText.length)}});
+ const formulaSearch=$('#searchFormula');
+ formulaSearch.addEventListener('input',e=>{
+  searchText=e.target.value.trim().toLowerCase();
+  let visible=0;
+  document.querySelectorAll('.formula-row').forEach(row=>{
+   const f=byId(Number(row.dataset.formula));
+   const match=f&&(filterCat==='전체'||f.category===filterCat)&&(!showOnlyPriority||f.priority)&&(!searchText||f.name.toLowerCase().includes(searchText)||f.summary.toLowerCase().includes(searchText)||f.ingredients.some(x=>x.toLowerCase().includes(searchText)));
+   row.hidden=!match;if(match)visible++;
+  });
+  let empty=document.querySelector('.formula-list .empty');
+  if(!visible&&!empty){empty=document.createElement('div');empty.className='empty';empty.textContent='검색 결과가 없습니다.';$('.formula-list').appendChild(empty)}
+  if(empty)empty.hidden=visible>0;
+ });
  $('#filterCat').addEventListener('change',e=>{filterCat=e.target.value;renderLearn()});
  $('#priorityOnly').addEventListener('change',e=>{showOnlyPriority=e.target.checked;renderLearn()});
 }
@@ -246,10 +255,15 @@ function renderQuizResult(){
 function renderHerbHome(){
  const list=DATA.herbs.filter(h=>!searchText||h.name.includes(searchText)||h.action.includes(searchText)||h.group.includes(searchText));
  $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>본초 역할 도감</h2><p class="sub">이 게임의 75개 처방에 포함된 약재 ${DATA.herbs.length}종을 모았습니다. 약재명을 보고 대표 작용을 반복해서 연결해 보세요.</p></div><button class="btn primary" data-action="start-quiz" data-type="herb">본초 역할 퀴즈 시작</button></div><input id="searchHerb" class="field" style="max-width:360px;margin-bottom:14px" placeholder="약재명·효능 검색" value="${esc(searchText)}"><div class="herb-grid">${list.map(h=>`<button class="herb-card" data-herb-global="${esc(h.name)}"><div class="herb-name">${esc(h.name)}</div><div class="herb-action">${esc(h.group)}</div><div class="herb-note">${esc(h.action)}</div></button>`).join('')}</div>${selectedHerb&&HERBS[selectedHerb]?`<div class="herb-detail"><strong>${esc(selectedHerb)}</strong><p>${esc(HERBS[selectedHerb].action)}</p><p>${esc(HERBS[selectedHerb].note)}</p><div class="tiny-note" style="margin-top:7px">등장 처방: ${FORMULAS.filter(f=>f.ingredients.includes(selectedHerb)).map(f=>f.name).join(' · ')}</div></div>`:''}</section>`;
- const herbSearch=$('#searchHerb'); let herbComposing=false;
- herbSearch.addEventListener('compositionstart',()=>{herbComposing=true});
- herbSearch.addEventListener('compositionend',e=>{herbComposing=false;searchText=e.target.value;renderHerbHome()});
- herbSearch.addEventListener('input',e=>{searchText=e.target.value;if(herbComposing||e.isComposing)return;renderHerbHome();const el=$('#searchHerb');if(el){el.focus();el.setSelectionRange(searchText.length,searchText.length)}});
+ const herbSearch=$('#searchHerb');
+ herbSearch.addEventListener('input',e=>{
+  searchText=e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.herb-card').forEach(card=>{
+   const name=card.dataset.herbGlobal;
+   const h=HERBS[name];
+   card.hidden=!(name.toLowerCase().includes(searchText)||(h&&(h.action.toLowerCase().includes(searchText)||h.group.toLowerCase().includes(searchText))));
+  });
+ });
 }
 function renderLineage(){
  const filters=['전체','가미·확장','가미','합방','합방·확장','가미·변형','유사방 비교'];
