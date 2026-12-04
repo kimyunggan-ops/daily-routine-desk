@@ -324,10 +324,15 @@
   async function initAuth() {
     const {data:{session}} = await cloud.auth.getSession();
     if (session) await startCloudSession(session);
-    cloud.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session && !cloudUser) await startCloudSession(session);
+    // Do not await database/network work inside onAuthStateChange: Auth uses
+    // an internal lock, and awaiting another Supabase request here can stall it.
+    cloud.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session && !cloudUser) {
+        setTimeout(() => startCloudSession(session), 0);
+      }
       if (event === 'SIGNED_OUT') {
         cloudUser=null; cloudReady=false;
+        if (saveTimer) clearTimeout(saveTimer);
         document.getElementById('authPanel').hidden=false;
         document.getElementById('loginBtn').hidden=false;
         document.getElementById('logoutBtn').hidden=true;
