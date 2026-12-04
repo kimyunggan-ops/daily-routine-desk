@@ -253,24 +253,14 @@ function renderQuizResult(){
 }
 
 function renderHerbHome(){
- const list=DATA.herbs.filter(h=>!searchText||h.name.includes(searchText)||h.action.includes(searchText)||h.group.includes(searchText));
- $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>본초 역할 도감</h2><p class="sub">이 게임의 75개 처방에 포함된 약재 ${DATA.herbs.length}종을 모았습니다. 약재명을 보고 대표 작용을 반복해서 연결해 보세요.</p></div><button class="btn primary" data-action="start-quiz" data-type="herb">본초 역할 퀴즈 시작</button></div><input id="searchHerb" class="field" style="max-width:360px;margin-bottom:14px" placeholder="약재명·효능 검색" value="${esc(searchText)}"><div class="herb-grid">${list.map(h=>`<button class="herb-card" data-herb-global="${esc(h.name)}"><div class="herb-name">${esc(h.name)}</div><div class="herb-action">${esc(h.group)}</div><div class="herb-note">${esc(h.action)}</div></button>`).join('')}</div>${selectedHerb&&HERBS[selectedHerb]?`<div class="herb-detail"><strong>${esc(selectedHerb)}</strong><p>${esc(HERBS[selectedHerb].action)}</p><p>${esc(HERBS[selectedHerb].note)}</p><div class="tiny-note" style="margin-top:7px">등장 처방: ${FORMULAS.filter(f=>f.ingredients.includes(selectedHerb)).map(f=>f.name).join(' · ')}</div></div>`:''}</section>`;
- const herbSearch=$('#searchHerb');
- let herbComposing=false;
- const applyHerbFilter=()=>{
-  searchText=herbSearch.value.trim().toLowerCase();
-  document.querySelectorAll('.herb-card[data-herb-global]').forEach(card=>{
-   const name=card.dataset.herbGlobal;
-   const h=HERBS[name];
-   card.hidden=!(name.toLowerCase().includes(searchText)||(h&&(h.action.toLowerCase().includes(searchText)||h.group.toLowerCase().includes(searchText))));
-  });
- };
- herbSearch.addEventListener('compositionstart',()=>{herbComposing=true;});
- herbSearch.addEventListener('compositionend',()=>{herbComposing=false;applyHerbFilter();});
- herbSearch.addEventListener('input',e=>{
-  if(herbComposing||e.isComposing||e.inputType==='insertCompositionText')return;
-  applyHerbFilter();
- });
+ const norm=v=>String(v||'').normalize('NFC').trim().toLowerCase();
+ const q=norm(searchText);
+ const list=DATA.herbs.filter(h=>!q||norm(h.name).includes(q)||norm(h.action).includes(q)||norm(h.group).includes(q));
+ const selected=selectedHerb&&HERBS[selectedHerb]?HERBS[selectedHerb]:null;
+ const related=selected?FORMULAS.filter(f=>f.ingredients.includes(selectedHerb)):[];
+ $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>본초 역할 도감</h2><p class="sub">약재 이름이나 효능을 검색해 보세요. 약재를 선택하면 대표 작용과 이 약재가 들어간 처방을 함께 보여드립니다.</p></div><button class="btn primary" data-action="start-quiz" data-type="herb">본초 역할 퀴즈 시작</button></div><div style="display:flex;gap:8px;max-width:560px;margin-bottom:14px"><input id="searchHerb" class="field" style="min-width:0" placeholder="예: 상기생" value="${esc(searchText)}"><button class="btn primary" data-action="search-herb" type="button">검색</button></div><div class="tiny-note" style="margin:-7px 0 12px">${q?`검색어 ‘${esc(searchText)}’ · ${list.length}건`:`전체 약재 ${list.length}종`}</div><div class="herb-grid">${list.map(h=>`<button class="herb-card" data-herb-global="${esc(h.name)}"><div class="herb-name">${esc(h.name)}</div><div class="herb-action">${esc(h.group)}</div><div class="herb-note">${esc(h.action)}</div></button>`).join('')||'<div class="empty">검색 결과가 없습니다. 약재명을 확인해 주세요.</div>'}</div>${selected?`<div class="herb-detail"><strong>${esc(selectedHerb)}</strong><p>${esc(selected.action)}</p><p>${esc(selected.note)}</p><div style="margin-top:10px"><b>등장 처방 (${related.length}개)</b></div>${related.length?related.map(f=>`<button class="btn small" style="margin:7px 6px 0 0" data-action="open-formula-name" data-name="${esc(f.name)}">${esc(f.name)} 보기</button>`).join(''):'<p>현재 수록된 처방에는 포함되어 있지 않습니다.</p>'}</div>`:''}</section>`;
+ const input=$('#searchHerb');
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchText=input.value;renderHerbHome();}});
 }
 function renderLineage(){
  const filters=['전체','가미·확장','가미','합방','합방·확장','가미·변형','유사방 비교'];
@@ -291,6 +281,7 @@ $('#main').addEventListener('click',e=>{
  if(b.dataset.answer!==undefined){answer(Number(b.dataset.answer));return;}
  if(b.dataset.relfilter){relationFilter=b.dataset.relfilter;renderLineage();return;}
  const action=b.dataset.action;
+ if(action==='search-herb'){const input=$('#searchHerb');searchText=input?input.value:'';selectedHerb=null;renderHerbHome();return;}
  if(action==='favorite'){const id=Number(b.dataset.id);state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];save();render();}
  if(action==='learned'){const id=Number(b.dataset.id);state.learned=state.learned.includes(id)?state.learned.filter(x=>x!==id):[...state.learned,id];save();render();}
  if(action==='quiz-one'){startQuiz('compose',1,[{type:'compose',formulaId:Number(b.dataset.id)}]);}
