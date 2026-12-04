@@ -183,9 +183,12 @@ function renderLearn(){
   if(!visible&&!empty){empty=document.createElement('div');empty.className='empty';empty.textContent='검색 결과가 없습니다.';$('.formula-list').appendChild(empty)}
   if(empty)empty.hidden=visible>0;
  };
+ // 한글 IME 조합 중에도 input 값은 검색에 반영합니다.
+ // isComposing을 기준으로 차단하면 모바일 키보드에서 스페이스 입력 전까지
+ // 검색이 갱신되지 않는 경우가 있습니다.
  formulaSearch.addEventListener('compositionstart',()=>{formulaComposing=true;});
- formulaSearch.addEventListener('compositionend',()=>{formulaComposing=false;setTimeout(applyFormulaSearch,0);});
- formulaSearch.addEventListener('input',e=>{if(!formulaComposing&&!e.isComposing)applyFormulaSearch();});
+ formulaSearch.addEventListener('compositionend',()=>{formulaComposing=false;applyFormulaSearch();});
+ formulaSearch.addEventListener('input',()=>{applyFormulaSearch();});
  $('#filterCat').addEventListener('change',e=>{filterCat=e.target.value;renderLearn()});
  $('#priorityOnly').addEventListener('change',e=>{showOnlyPriority=e.target.checked;renderLearn()});
 }
