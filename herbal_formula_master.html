@@ -164,18 +164,24 @@ function renderLearn(){
   </div>
  </section>`;
  const formulaSearch=$('#searchFormula');
- formulaSearch.addEventListener('input',e=>{
-  searchText=e.target.value.trim().toLowerCase();
+ const normalizeFormulaSearch=v=>String(v||'').normalize('NFC').trim().toLowerCase();
+ let formulaComposing=false;
+ const applyFormulaSearch=()=>{
+  searchText=formulaSearch.value;
+  const q=normalizeFormulaSearch(searchText);
   let visible=0;
   document.querySelectorAll('.formula-row').forEach(row=>{
    const f=byId(Number(row.dataset.formula));
-   const match=f&&(filterCat==='전체'||f.category===filterCat)&&(!showOnlyPriority||f.priority)&&(!searchText||f.name.toLowerCase().includes(searchText)||f.summary.toLowerCase().includes(searchText)||f.ingredients.some(x=>x.toLowerCase().includes(searchText)));
+   const match=f&&(filterCat==='전체'||f.category===filterCat)&&(!showOnlyPriority||f.priority)&&(!q||normalizeFormulaSearch(f.name).includes(q)||normalizeFormulaSearch(f.summary).includes(q)||f.ingredients.some(x=>normalizeFormulaSearch(x).includes(q)));
    row.hidden=!match;if(match)visible++;
   });
   let empty=document.querySelector('.formula-list .empty');
   if(!visible&&!empty){empty=document.createElement('div');empty.className='empty';empty.textContent='검색 결과가 없습니다.';$('.formula-list').appendChild(empty)}
   if(empty)empty.hidden=visible>0;
- });
+ };
+ formulaSearch.addEventListener('compositionstart',()=>{formulaComposing=true;});
+ formulaSearch.addEventListener('compositionend',()=>{formulaComposing=false;setTimeout(applyFormulaSearch,0);});
+ formulaSearch.addEventListener('input',e=>{if(!formulaComposing&&!e.isComposing)applyFormulaSearch();});
  $('#filterCat').addEventListener('change',e=>{filterCat=e.target.value;renderLearn()});
  $('#priorityOnly').addEventListener('change',e=>{showOnlyPriority=e.target.checked;renderLearn()});
 }
