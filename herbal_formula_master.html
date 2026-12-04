@@ -260,7 +260,14 @@ function renderHerbHome(){
  const related=selected?FORMULAS.filter(f=>f.ingredients.includes(selectedHerb)):[];
  $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>본초 역할 도감</h2><p class="sub">약재 이름이나 효능을 검색해 보세요. 약재를 선택하면 대표 작용과 이 약재가 들어간 처방을 함께 보여드립니다.</p></div><button class="btn primary" data-action="start-quiz" data-type="herb">본초 역할 퀴즈 시작</button></div><div style="display:flex;gap:8px;max-width:560px;margin-bottom:14px"><input id="searchHerb" class="field" style="min-width:0" placeholder="예: 상기생" value="${esc(searchText)}"><button class="btn primary" data-action="search-herb" type="button">검색</button></div><div class="tiny-note" style="margin:-7px 0 12px">${q?`검색어 ‘${esc(searchText)}’ · ${list.length}건`:`전체 약재 ${list.length}종`}</div><div class="herb-grid">${list.map(h=>`<button class="herb-card" data-herb-global="${esc(h.name)}"><div class="herb-name">${esc(h.name)}</div><div class="herb-action">${esc(h.group)}</div><div class="herb-note">${esc(h.action)}</div></button>`).join('')||'<div class="empty">검색 결과가 없습니다. 약재명을 확인해 주세요.</div>'}</div>${selected?`<div class="herb-detail"><strong>${esc(selectedHerb)}</strong><p>${esc(selected.action)}</p><p>${esc(selected.note)}</p><div style="margin-top:10px"><b>등장 처방 (${related.length}개)</b></div>${related.length?related.map(f=>`<button class="btn small" style="margin:7px 6px 0 0" data-action="open-formula-name" data-name="${esc(f.name)}">${esc(f.name)} 보기</button>`).join(''):'<p>현재 수록된 처방에는 포함되어 있지 않습니다.</p>'}</div>`:''}</section>`;
  const input=$('#searchHerb');
- input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchText=input.value;renderHerbHome();}});
+ let composing=false;
+ input.addEventListener('compositionstart',()=>{composing=true;});
+ input.addEventListener('compositionend',()=>{composing=false;});
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!composing&&!e.isComposing&&e.keyCode!==229){
+   e.preventDefault();searchText=input.value;selectedHerb=null;renderHerbHome();
+  }
+ });
 }
 function renderLineage(){
  const filters=['전체','가미·확장','가미','합방','합방·확장','가미·변형','유사방 비교'];
