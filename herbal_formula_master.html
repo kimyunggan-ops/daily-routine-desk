@@ -114,8 +114,7 @@ async function startCloudSync(session){
   cloudChannel=cloud.channel('herbal-formula-progress-'+cloudUser.id)
    .on('postgres_changes',{event:'*',schema:'public',table:'herbal_formula_progress',filter:'user_id=eq.'+cloudUser.id},payload=>{
     const remote=payload.new?.data;if(!remote)return;
-    const merged=mergeProgress(state,remote);
-    if(JSON.stringify(merged)!==JSON.stringify(state)){state=merged;saveLocalOnly();render();queueCloudSave();}
+    if(JSON.stringify(remote)!==JSON.stringify(state)){state=Object.assign({learned:[],favorites:[],mistakes:[],correct:0,wrong:0,total:0,days:[],lastStudy:null,xp:0},remote);saveLocalOnly();render();}
    }).subscribe();
  }catch(e){
   cloudReady=false;setCloudStatus('☁ 동기화 오류 · 로컬에는 저장 중','bad');console.error('Cloud sync init failed:',e);
