@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Routine Desk</title>
+<style>
+  :root {
+    --bg:#f4f6f8; --panel:#ffffff; --ink:#172033; --muted:#687386; --line:#e5e9ef;
+    --blue:#3977e8; --blue-soft:#edf4ff; --green:#18865b; --green-soft:#eaf7f0;
+    --amber:#b87513; --amber-soft:#fff5e4; --rose:#b64d59; --shadow:0 8px 24px rgba(31,45,68,.055);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family: "Segoe UI","Malgun Gothic",system-ui,sans-serif;font-size:15px}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  .shell{max-width:1380px;margin:0 auto;padding:28px 26px 48px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#ffdc7a,#f6a64b);display:grid;place-items:center;box-shadow:0 7px 16px #f4c16c55;font-size:25px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:800}
+  h1{font-size:25px;margin:2px 0 0;letter-spacing:-.04em}
+  .top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{border:1px solid var(--line);background:#fff;color:#344054;padding:9px 13px;border-radius:10px;font-weight:650;font-size:13px;transition:.15s}
+  .btn:hover{border-color:#b8c6dc;transform:translateY(-1px)}
+  .btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .btn.subtle{background:#f8fafc}
+  .datebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  .date-title{font-size:21px;font-weight:800;letter-spacing:-.04em;margin-right:4px}
+  .date-input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+  .progress-card{background:linear-gradient(110deg,#1e3d70,#315e9e);color:#fff;border-radius:17px;padding:18px 21px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;box-shadow:var(--shadow);margin-bottom:20px}
+  .progress-title{font-size:14px;font-weight:750;margin-bottom:5px}.progress-sub{font-size:12px;color:#d2e0f7}
+  .progress-track{height:8px;background:#ffffff30;border-radius:99px;overflow:hidden;margin-top:13px;max-width:650px}
+  .progress-fill{height:100%;width:0;background:#ffd36b;border-radius:99px;transition:width .2s}
+  .progress-number{font-size:29px;font-weight:850;letter-spacing:-.05em}
+  .layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(360px,.88fr);gap:20px;align-items:start}
+  .stack{display:grid;gap:20px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);min-width:0}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .panel h2{margin:0;font-size:17px;letter-spacing:-.035em}
+  .panel-desc{color:var(--muted);font-size:12px;margin-top:5px;line-height:1.5}
+  .tag{font-size:11px;font-weight:750;border-radius:99px;padding:5px 9px;background:var(--blue-soft);color:var(--blue);white-space:nowrap}
+  .study-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .study-card{border:1px solid var(--line);background:#fcfdff;border-radius:13px;padding:13px;display:flex;gap:10px;align-items:center;min-width:0}
+  .study-symbol{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--blue-soft);font-size:17px;flex:0 0 auto}
+  .study-name{font-weight:750;font-size:13px;line-height:1.3}.study-hint{font-size:11px;color:var(--muted);margin-top:3px}
+  .study-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .open-btn{padding:6px 9px;border:1px solid #dce6f5;background:#fff;border-radius:8px;color:#315f9d;font-size:11px;font-weight:750;white-space:nowrap}
+  .check{width:19px;height:19px;accent-color:var(--green);cursor:pointer;flex:0 0 auto}
+  .exercise-wrap{margin-top:18px}
+  .subhead{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-weight:800;font-size:13px}
+  .subhead small{font-size:11px;color:var(--muted);font-weight:500}
+  .exercise-legend{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .exercise-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:9px;background:#f6f8fb;border:1px solid #edf0f4;font-size:11px;color:#4d596c}
+  .letter{width:19px;height:19px;border-radius:6px;display:inline-grid;place-items:center;background:#e8eef9;color:#355b9a;font-size:10px;font-weight:900}
+  .sets{display:grid;gap:9px}
+  .set-row{border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:10px;align-items:center}
+  .set-name{font-size:12px;font-weight:800;color:#42506a}
+  .set-checks{display:flex;gap:clamp(7px,1.6vw,18px);flex-wrap:wrap}
+  .exercise-check{display:flex;align-items:center;gap:5px;font-size:11px;color:#566174;white-space:nowrap}
+  .code{justify-self:end;font:800 13px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;color:var(--green);background:var(--green-soft);padding:6px 8px;border-radius:8px;min-width:56px;text-align:center}
+  .summaryline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
+  .todo-input-row{display:flex;gap:8px;margin-bottom:13px}
+  .field{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);outline:none}
+  .field:focus,textarea:focus{border-color:#86a9e9;box-shadow:0 0 0 3px #3977e815}
+  .todo-list,.someday-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .todo-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #edf0f4;border-radius:10px;background:#fcfdff}
+  .todo-text{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}.todo-item.done .todo-text{text-decoration:line-through;color:#9aa3b2}
+  .delete-btn{border:0;background:transparent;color:#9aa3b2;font-size:17px;padding:2px 5px;border-radius:6px}.delete-btn:hover{background:#fff0f0;color:var(--rose)}
+  .empty{padding:18px 12px;text-align:center;color:#9aa3b2;font-size:12px;border:1px dashed #dfe5ed;border-radius:10px}
+  textarea{display:block;width:100%;min-height:116px;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:11px 12px;line-height:1.6;color:var(--ink);outline:none;background:#fff}
+  .helper{color:var(--muted);font-size:11px;margin-top:7px;line-height:1.5}
+  .someday-add{display:flex;gap:8px;margin-bottom:12px}
+  .someday-item{display:flex;align-items:center;gap:9px;padding:8px 3px;border-bottom:1px solid #f0f2f5}
+  .someday-item:last-child{border-bottom:0}.someday-item.done .todo-text{text-decoration:line-through;color:#9aa3b2}
+  details.settings{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 17px;box-shadow:var(--shadow)}
+  details summary{cursor:pointer;font-weight:800;font-size:13px;color:#48556b}
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .settings-grid label{font-size:11px;color:var(--muted);display:grid;gap:6px}
+  .settings-grid input{font-size:12px}
+  .settings-note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:10px}
+  .footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#98a1af;font-size:11px;margin-top:16px;padding:0 3px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);background:#1f2937;color:white;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 6px 22px #0002;z-index:20}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.shell{padding:20px 15px 36px}}
+  @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 54px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
+
+  @media(max-width:650px){
+    .shell{padding:14px 11px 30px}
+    .topbar{gap:10px}.top-actions{justify-content:flex-start}
+    .panel{padding:15px 12px}
+    .datebar{gap:7px}.date-title{width:100%}
+    .set-row{grid-template-columns:48px minmax(0,1fr) 46px;gap:4px;padding:9px 5px}
+    .exercise-check{font-size:11px}.exercise-check .check{width:18px;height:18px}
+    .code{min-width:42px;font-size:10px;padding:5px 3px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">☀️</div>
+      <div><div class="eyebrow">YOUR PERSONAL DASHBOARD</div><h1>Daily Routine Desk</h1></div>
+    </div>
+    <div class="top-actions">
+      <span id="syncStatus" class="tag" style="background:#fff5e4;color:#946200">로그인 필요</span>
+      <button class="btn primary" id="loginBtn">클라우드 로그인</button>
+      <button class="btn subtle" id="logoutBtn" hidden>로그아웃</button>
+      <button class="btn subtle" id="exportBtn">백업 저장</button>
+      <button class="btn subtle" id="importBtn">백업 불러오기</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <section id="authPanel" class="panel" style="margin-bottom:16px">
+    <h2>기기 간 자동 동기화</h2>
+    <p class="panel-desc">이메일로 로그인하면 PC와 휴대폰에서 같은 루틴 기록을 사용할 수 있습니다.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <input id="authEmail" class="field" type="email" placeholder="이메일 주소" autocomplete="email" style="max-width:340px">
+      <button id="sendLogin" class="btn primary">로그인 링크 보내기</button>
+    </div>
+    <p class="helper">이메일로 전송된 로그인 링크를 같은 기기에서 여세요. 로그인 전에도 이 기기에서는 기존처럼 이용할 수 있습니다.</p>
+  </section>
+  <section class="datebar">
+    <button class="btn" id="prevDay" aria-label="이전 날짜">←</button>
+    <div class="date-title" id="dateTitle"></div>
+    <input class="date-input" type="date" id="datePicker" aria-label="날짜 선택">
+    <button class="btn" id="todayBtn">오늘</button>
+    <button class="btn" id="nextDay" aria-label="다음 날짜">→</button>
+  </section>
+
+  <section class="progress-card">
+    <div>
+      <div class="progress-title">오늘의 루틴 진행률</div>
+      <div class="progress-sub" id="progressSub">학습 0/2 · 운동 0/15</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="progress-number" id="progressNumber">0%</div>
+  </section>
+
+  <main class="layout">
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><div><h2>매일 하는 루틴</h2><div class="panel-desc">학습을 마치면 체크하고, 운동은 각 세트에서 실제로 수행한 종목만 선택하세요.</div></div><span class="tag">DAILY</span></div>
+        <div class="study-grid">
+          <div class="study-card">
+            <div class="study-symbol">📘</div><div style="min-width:0"><div class="study-name">영어 단어장 리뷰</div><div class="study-hint">Naver 단어장 복습</div></div>
+            <div class="study-actions"><button class="open-btn" data-open="vocab">열기 ↗</button><input class="check" type="checkbox" data-study="vocab" aria-label="영어 단어장 리뷰 완료"></div>
+          </div>
+          <div class="study-card">
+            <div class="study-symbol">🌿</div><div style="min-width:0"><div class="study-name">방제·본초 마스터</div><div class="study-hint">처방·약대 학습 게임</div></div>
+            <div class="study-actions"><button class="open-btn" data-open="formula">열기 ↗</button><input class="check" type="checkbox" data-study="formula" aria-label="방제 본초 게임 완료"></div>
+          </div>
+        </div>
+
+        <div class="exercise-wrap">
+          <div class="subhead"><span>운동 기록 <small>하루 3세트</small></span><small>선택한 종목이 a–e 코드로 자동 기록됩니다</small></div>
+          <div class="exercise-legend">
+            <span class="exercise-chip"><b class="letter">a</b> Push-ups</span>
+            <span class="exercise-chip"><b class="letter">b</b> SLDL</span>
+            <span class="exercise-chip"><b class="letter">c</b> Squat</span>
+            <span class="exercise-chip"><b class="letter">d</b> Dips (Bench dips)</span>
+            <span class="exercise-chip"><b class="letter">e</b> Inverted Row</span>
+          </div>
+          <div class="sets" id="sets"></div>
+          <div class="summaryline"><span id="exerciseSummary">운동 0/15개 완료</span><button class="open-btn" id="copyCodes">세트 코드 복사</button></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>오늘 기억할 것</h2><div class="panel-desc">당일에 잊지 말아야 할 내용이나 짧은 메모를 적어두세요.</div></div><span class="tag">TODAY NOTE</span></div>
+        <textarea id="dailyMemo" placeholder="오늘 기억할 내용, 전화할 곳, 진료 중 확인할 사항 등..."></textarea>
+        <div class="helper">날짜별로 자동 저장됩니다. 날짜를 바꾸면 해당 날짜의 메모가 표시됩니다.</div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head"><div><h2>업무 To-do List</h2><div class="panel-desc">오늘 처리할 일만 적어두고, 끝나면 체크하세요.</div></div><span class="tag">TODAY TASKS</span></div>
+        <form class="todo-input-row" id="todoForm"><input class="field" id="todoInput" placeholder="새로운 할 일 입력..." autocomplete="off"><button class="btn primary" type="submit">추가</button></form>
+        <ul class="todo-list" id="todoList"></ul>
+        <div class="summaryline"><span id="todoSummary">할 일 0개</span><button class="open-btn" id="clearDone">완료 항목 정리</button></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>언젠가 할 일</h2><div class="panel-desc">오늘 당장 할 일은 아니지만, 잊어버리면 안 되는 항목입니다.</div></div><span class="tag" style="background:var(--amber-soft);color:var(--amber)">SOMEDAY</span></div>
+        <form class="someday-add" id="somedayForm"><input class="field" id="somedayInput" placeholder="나중에 할 일 추가..." autocomplete="off"><button class="btn" type="submit">추가</button></form>
+        <ul class="someday-list" id="somedayList"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>상시 메모 / 아이디어</h2><div class="panel-desc">날짜와 관계없이 계속 보관할 내용입니다.</div></div><span class="tag">NOTES</span></div>
+        <textarea id="generalMemo" placeholder="정리할 내용, 아이디어, 나중에 참고할 메모..."></textarea>
+        <div class="helper">이 메모는 날짜를 바꿔도 유지됩니다.</div>
+      </section>
+    </div>
+  </main>
+
+  <details class="settings" id="settings">
+    <summary>학습 바로가기 설정</summary>
+    <div class="settings-grid">
+      <label>영어 단어장 주소<input class="field" id="vocabUrl" type="url" placeholder="https://..."></label>
+      <label>방제·본초 마스터 주소<input class="field" id="formulaUrl" type="text" placeholder="게임 주소 또는 file:///C:/... 경로"></label>
+    </div>
+    <div class="settings-note">영어 단어장 주소는 캡처에 보인 네이버 단어장 주소를 넣어두었습니다. 방제 마스터는 실제 실행 주소를 한 번 입력하면 이 브라우저에 저장됩니다. 로컬 HTML 게임이라면 Chrome 주소창의 file:/// 주소를 복사해 넣으셔도 됩니다.</div>
+  </details>
+  <div class="footer"><span>이 파일은 설치 없이 브라우저에서 실행됩니다.</span><span>기록은 브라우저와 클라우드에 저장됩니다. 기기 변경 전에는 백업을 저장하세요.</span></div>
+</div>
+<div class="toast" id="toast">저장했습니다.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0"></script>
+<script>
+(() => {
+  'use strict';
+  const KEY = 'dailyRoutineDesk.v1';
+  const SUPABASE_URL = 'https://ybnxoaxmgnskxvexcnpb.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_9YJJ2BQcnXyldZzNlNQmGA_pIZWZLNK';
+  const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let cloudUser = null, cloudReady = false, saveTimer = null, applyingRemote = false;
+  const EXERCISES = ['Push-ups','SLDL','Squat','Dips','Inverted Row'];
+  const LETTERS = ['a','b','c','d','e'];
+  const DEFAULT_VOCAB = 'https://learn.dict.naver.com/wordbook/enkodict/#/my/cards?wbId=661485ff9d6c47679e1c921dbc886dcf&qt=0&st=0&name=Difficult%20words&tab=list&page=1';
+  const $ = (s) => document.querySelector(s);
+  const makeSet = () => [false,false,false,false,false];
+  const makeDay = () => ({study:{vocab:false,formula:false},workouts:[makeSet(),makeSet(),makeSet()],todos:[],dailyMemo:''});
+  const uid = () => (Date.now().toString(36) + Math.random().toString(36).slice(2,7));
+  let selectedDate = localDateKey(new Date());
+  let state = loadState();
+  let toastTimer;
+
+  function localDateKey(d){ const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,'0'); const day=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+  function loadState(){
+    try {
+      const raw=localStorage.getItem(KEY);
+      if(!raw) return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:''};
+      const parsed=JSON.parse(raw);
+      return {links:{vocab:DEFAULT_VOCAB,formula:'',...(parsed.links||{})},days:parsed.days||{},someday:Array.isArray(parsed.someday)?parsed.someday:[],generalMemo:parsed.generalMemo||''};
+    } catch(e) { return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:''}; }
+  }
+  function save(){
+    try { localStorage.setItem(KEY,JSON.stringify(state)); }
+    catch(e){ showToast('저장 공간에 문제가 있습니다. 백업을 확인해 주세요.'); }
+    if (cloudUser && cloudReady && !applyingRemote) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        const { error } = await cloud.from('daily_routine_state').upsert({
+          user_id: cloudUser.id, data: state, updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+        if (error) setSyncStatus('동기화 오류 · 백업 확인', true);
+        else setSyncStatus('클라우드 동기화 완료');
+      }, 450);
+    }
+  }
+  function setSyncStatus(message, warn=false) {
+    const el = document.getElementById('syncStatus');
+    if (el) { el.textContent = message; el.style.background = warn ? '#fff0e8' : '#eaf7f0'; el.style.color = warn ? '#a44718' : '#18865b'; }
+  }
+  async function startCloudSession(session) {
+    if (!session?.user) return;
+    cloudUser = session.user;
+    setSyncStatus('클라우드 데이터 확인 중…');
+    const { data: remote, error } = await cloud.from('daily_routine_state')
+      .select('data,updated_at').eq('user_id', cloudUser.id).maybeSingle();
+    if (error) { setSyncStatus('동기화 연결 실패', true); return; }
+    if (remote?.data) {
+      const remoteState = {
+        links:{vocab:DEFAULT_VOCAB,formula:'',...(remote.data.links||{})},
+        days:remote.data.days||{},
+        someday:Array.isArray(remote.data.someday)?remote.data.someday:[],
+        generalMemo:remote.data.generalMemo||''
+      };
+      const localRaw = localStorage.getItem(KEY);
+      const localHasContent = !!(state.generalMemo.trim() || state.someday.length || Object.values(state.days||{}).some(d =>
+        !!(d.dailyMemo || (d.study && (d.study.vocab || d.study.formula)) || (Array.isArray(d.workouts) && d.workouts.some(set => Array.isArray(set) && set.some(Boolean))) || (Array.isArray(d.todos) && d.todos.length))
+      ));
+      if (localHasContent && localRaw && JSON.stringify(state) !== JSON.stringify(remoteState)) {
+        const useLocal = window.confirm(`이 기기에도 기존 기록이 있습니다.\n\n확인을 누르면 이 기기의 기록을 클라우드 기록에 병합합니다(같은 날짜의 충돌 항목은 이 기기 기록 우선).\n취소를 누르면 클라우드 기록으로 이 기기를 맞춥니다.\n\n진행 전에 상단의 [백업 저장]으로 백업하시는 것을 권장합니다.`);
+        if (useLocal) {
+          const merged = {...remoteState, links:{...remoteState.links,...state.links}, days:{...remoteState.days,...state.days}, someday:[...remoteState.someday], generalMemo:state.generalMemo || remoteState.generalMemo};
+          const known = new Set(merged.someday.map(x=>x.id));
+          for (const item of state.someday) if (!known.has(item.id)) merged.someday.push(item);
+          state = merged;
+          const {error: mergeError} = await cloud.from('daily_routine_state').upsert({user_id:cloudUser.id,data:state,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+          if (mergeError) { setSyncStatus('병합 저장 실패 · 백업 확인', true); return; }
+        } else {
+          state = remoteState;
+        }
+      } else {
+        state = remoteState;
+      }
+      applyingRemote = true;
+      localStorage.setItem(KEY, JSON.stringify(state));
+      applyingRemote = false;
+      render();
+      setSyncStatus('클라우드 동기화 완료');
+    } else {
+      const { error: insertError } = await cloud.from('daily_routine_state').upsert({
+        user_id:cloudUser.id, data:state, updated_at:new Date().toISOString()
+      }, {onConflict:'user_id'});
+      if (insertError) { setSyncStatus('첫 저장 실패', true); return; }
+      setSyncStatus('이 기기의 기존 기록을 클라우드에 저장했습니다.');
+    }
+    cloudReady = true;
+    document.getElementById('authPanel').hidden = true;
+    document.getElementById('loginBtn').hidden = true;
+    document.getElementById('logoutBtn').hidden = false;
+    cloud.channel('routine-sync-'+cloudUser.id)
+      .on('postgres_changes', {event:'*',schema:'public',table:'daily_routine_state',filter:'user_id=eq.'+cloudUser.id}, payload => {
+        if (!payload.new?.data) return;
+        applyingRemote = true;
+        state = {
+          links:{vocab:DEFAULT_VOCAB,formula:'',...(payload.new.data.links||{})},
+          days:payload.new.data.days||{},
+          someday:Array.isArray(payload.new.data.someday)?payload.new.data.someday:[],
+          generalMemo:payload.new.data.generalMemo||''
+        };
+        localStorage.setItem(KEY,JSON.stringify(state));
+        applyingRemote = false;
+        render();
+        setSyncStatus('다른 기기의 변경사항 반영됨');
+      }).subscribe();
+  }
+  async function initAuth() {
+    const {data:{session}} = await cloud.auth.getSession();
+    if (session) await startCloudSession(session);
+    cloud.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session && !cloudUser) await startCloudSession(session);
+      if (event === 'SIGNED_OUT') {
+        cloudUser=null; cloudReady=false;
+        document.getElementById('authPanel').hidden=false;
+        document.getElementById('loginBtn').hidden=false;
+        document.getElementById('logoutBtn').hidden=true;
+        setSyncStatus('로그아웃됨');
+      }
+    });
+  }
+  function day(){ if(!state.days[selectedDate]) state.days[selectedDate]=makeDay(); const d=state.days[selectedDate]; if(!d.study)d.study={vocab:false,formula:false}; if(!Array.isArray(d.workouts)||d.workouts.length!==3)d.workouts=[makeSet(),makeSet(),makeSet()]; d.workouts=d.workouts.map(s=>Array.isArray(s)?EXERCISES.map((_,i)=>!!s[i]):makeSet()); if(!Array.isArray(d.todos))d.todos=[]; if(typeof d.dailyMemo!=='string')d.dailyMemo=''; return d; }
+  function esc(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function showToast(msg='저장했습니다.'){ const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1600); }
+  function codeFor(arr){return arr.map((v,i)=>v?LETTERS[i]:'').join('')||'—';}
+  function updateDateHeader(){
+    const d=new Date(selectedDate+'T12:00:00');
+    $('#dateTitle').textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+    $('#datePicker').value=selectedDate;
+  }
+  function render(){
+    const d=day(); updateDateHeader();
+    document.querySelectorAll('[data-study]').forEach(el=>el.checked=!!d.study[el.dataset.study]);
+    const sets=$('#sets');
+    sets.innerHTML=d.workouts.map((arr,si)=>`<div class="set-row"><div class="set-name">${si+1}세트</div><div class="set-checks">${EXERCISES.map((name,ei)=>`<label class="exercise-check" title="${esc(name)}"><input class="check" type="checkbox" data-set="${si}" data-exercise="${ei}" ${arr[ei]?'checked':''}><span>${LETTERS[ei]}</span></label>`).join('')}</div><div class="code" title="완료한 운동 조합">${codeFor(arr)}</div></div>`).join('');
+    $('#dailyMemo').value=d.dailyMemo;
+    $('#generalMemo').value=state.generalMemo;
+    $('#vocabUrl').value=state.links.vocab||''; $('#formulaUrl').value=state.links.formula||'';
+    renderTodos(d); renderSomeday(); updateProgress(d);
+  }
+  function updateProgress(d){
+    const studyCount=Number(!!d.study.vocab)+Number(!!d.study.formula);
+    const exerciseCount=d.workouts.flat().filter(Boolean).length;
+    const total=17, done=studyCount+exerciseCount, pct=Math.round(done/total*100);
+    $('#progressSub').textContent=`학습 ${studyCount}/2 · 운동 ${exerciseCount}/15`;
+    $('#progressNumber').textContent=pct+'%'; $('#progressFill').style.width=pct+'%';
+    $('#exerciseSummary').textContent=`운동 ${exerciseCount}/15개 완료 · 세트 코드 ${d.workouts.map(codeFor).join(' / ')}`;
+  }
+  function renderTodos(d){
+    const list=$('#todoList');
+    if(!d.todos.length)list.innerHTML='<li class="empty">오늘 등록된 할 일이 없습니다.</li>';
+    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}"><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+    const done=d.todos.filter(t=>t.done).length; $('#todoSummary').textContent=`할 일 ${d.todos.length}개 · 완료 ${done}개`;
+  }
+  function renderSomeday(){
+    const list=$('#somedayList');
+    if(!state.someday.length)list.innerHTML='<li class="empty">아직 등록된 항목이 없습니다.</li>';
+    else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}"><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text">${esc(t.text)}</span><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+  }
+  function changeDay(offset){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+offset);selectedDate=localDateKey(d);render();}
+  document.addEventListener('change',e=>{
+    const el=e.target; const d=day();
+    if(el.matches('[data-study]')){d.study[el.dataset.study]=el.checked;save();updateProgress(d);}
+    else if(el.matches('[data-set][data-exercise]')){d.workouts[Number(el.dataset.set)][Number(el.dataset.exercise)]=el.checked;save();render();}
+    else if(el.matches('[data-todo-check]')){const t=d.todos.find(x=>x.id===el.dataset.todoCheck);if(t)t.done=el.checked;save();renderTodos(d);}
+    else if(el.matches('[data-someday-check]')){const t=state.someday.find(x=>x.id===el.dataset.somedayCheck);if(t)t.done=el.checked;save();renderSomeday();}
+    else if(el.id==='datePicker'){selectedDate=el.value||localDateKey(new Date());render();}
+    else if(el.id==='vocabUrl'||el.id==='formulaUrl'){state.links[el.id==='vocabUrl'?'vocab':'formula']=el.value.trim();save();showToast('바로가기 주소를 저장했습니다.');}
+  });
+  document.addEventListener('input',e=>{
+    if(e.target.id==='dailyMemo'){day().dailyMemo=e.target.value;save();}
+    if(e.target.id==='generalMemo'){state.generalMemo=e.target.value;save();}
+  });
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('button'); if(!el)return;
+    if(el.dataset.open){const url=state.links[el.dataset.open];if(url){window.open(url,'_blank','noopener');}else{$('#settings').open=true;$('#formulaUrl').focus();showToast('먼저 바로가기 주소를 입력해 주세요.');}}
+    if(el.dataset.todoDelete){const d=day();d.todos=d.todos.filter(t=>t.id!==el.dataset.todoDelete);save();renderTodos(d);}
+    if(el.dataset.somedayDelete){state.someday=state.someday.filter(t=>t.id!==el.dataset.somedayDelete);save();renderSomeday();}
+  });
+  $('#todoForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#todoInput');const text=input.value.trim();if(!text)return;day().todos.push({id:uid(),text,done:false});input.value='';save();renderTodos(day());input.focus();});
+  $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
+  $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
+  $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
+  $('#clearDone').addEventListener('click',()=>{const d=day();d.todos=d.todos.filter(t=>!t.done);save();renderTodos(d);showToast('완료한 할 일을 정리했습니다.');});
+  $('#copyCodes').addEventListener('click',async()=>{const codes=day().workouts.map(codeFor).join(' ');try{await navigator.clipboard.writeText(codes);showToast('세트 코드를 복사했습니다: '+codes);}catch(e){showToast('세트 코드: '+codes);}});
+  $('#exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Daily_Routine_Backup_'+localDateKey(new Date())+'.json';a.click();URL.revokeObjectURL(url);showToast('백업 파일을 만들었습니다.');});
+  $('#importBtn').addEventListener('click',()=>$('#importFile').click());
+  $('#importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!data.days)throw new Error('invalid');state={links:{vocab:DEFAULT_VOCAB,formula:'',...(data.links||{})},days:data.days||{},someday:Array.isArray(data.someday)?data.someday:[],generalMemo:data.generalMemo||''};save();render();showToast('백업을 불러왔습니다.');}catch(err){showToast('백업 파일을 읽지 못했습니다.');}e.target.value='';});
+  $('#loginBtn').addEventListener('click',()=>$('#authPanel').scrollIntoView({behavior:'smooth'}));
+  $('#sendLogin').addEventListener('click',async()=>{
+    const email=$('#authEmail').value.trim();
+    if(!email){showToast('이메일 주소를 입력해 주세요.');return;}
+    const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0]}});
+    if(error){showToast('로그인 메일 전송 실패: '+error.message);}
+    else showToast('로그인 링크를 이메일로 보냈습니다.');
+  });
+  $('#logoutBtn').addEventListener('click',async()=>{await cloud.auth.signOut();});
+  render(); save(); initAuth();
+})();
+</script>
+</body>
+</html>
