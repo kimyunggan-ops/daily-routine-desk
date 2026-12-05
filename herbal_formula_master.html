@@ -167,6 +167,8 @@ function renderLearn(){
  const normalizeFormulaSearch=v=>String(v||'').normalize('NFC').trim().toLowerCase();
  let formulaComposing=false;
  let formulaSearchTimer=null;
+ let formulaSearchPoll=null;
+ let lastFormulaSearchValue=formulaSearch.value;
  const applyFormulaSearch=()=>{
   searchText=formulaSearch.value;
   const q=normalizeFormulaSearch(searchText);
@@ -183,20 +185,38 @@ function renderLearn(){
   let empty=document.querySelector('.formula-list .empty');
   if(!visible&&!empty){empty=document.createElement('div');empty.className='empty';empty.textContent='검색 결과가 없습니다.';$('.formula-list').appendChild(empty)}
   if(empty)empty.hidden=visible>0;
+  lastFormulaSearchValue=formulaSearch.value;
  };
- // 모바일 한글 IME는 마지막 받침을 compositionend 직후가 아니라
- // 다음 이벤트 루프에서 input.value에 반영하는 경우가 있어 짧게 안정화 후 검색합니다.
- const scheduleFormulaSearch=(delay=90)=>{
+ const scheduleFormulaSearch=()=>{
   clearTimeout(formulaSearchTimer);
-  formulaSearchTimer=setTimeout(applyFormulaSearch,delay);
+  formulaSearchTimer=setTimeout(()=>{
+   if(formulaSearch.value!==lastFormulaSearchValue)applyFormulaSearch();
+  },80);
  };
- formulaSearch.addEventListener('compositionstart',()=>{formulaComposing=true;});
+ // Android/Samsung IME fallback: detect value changes even if an input event is delayed or missed.
+ const startFormulaSearchPolling=()=>{
+  if(formulaSearchPoll)return;
+  lastFormulaSearchValue=formulaSearch.value;
+  formulaSearchPoll=setInterval(()=>{
+   if(formulaSearch.value!==lastFormulaSearchValue)applyFormulaSearch();
+  },50);
+ };
+ const stopFormulaSearchPolling=()=>{
+  if(formulaSearchPoll){clearInterval(formulaSearchPoll);formulaSearchPoll=null;}
+ };
+ formulaSearch.addEventListener('focus',startFormulaSearchPolling);
+ formulaSearch.addEventListener('blur',stopFormulaSearchPolling);
+ formulaSearch.addEventListener('compositionstart',()=>{formulaComposing=true;startFormulaSearchPolling();});
  formulaSearch.addEventListener('compositionend',()=>{
   formulaComposing=false;
-  scheduleFormulaSearch(0);
-  setTimeout(()=>scheduleFormulaSearch(60),0);
+  applyFormulaSearch();
+  setTimeout(applyFormulaSearch,50);
+  setTimeout(applyFormulaSearch,180);
  });
- formulaSearch.addEventListener('input',()=>scheduleFormulaSearch(90));
+ formulaSearch.addEventListener('input',()=>{
+  applyFormulaSearch();
+  scheduleFormulaSearch();
+ });
  $('#filterCat').addEventListener('change',e=>{filterCat=e.target.value;renderLearn()});
  $('#priorityOnly').addEventListener('change',e=>{showOnlyPriority=e.target.checked;renderLearn()});
 }
