@@ -25,7 +25,10 @@
   .btn:hover{border-color:#b8c6dc;transform:translateY(-1px)}
   .btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
   .btn.subtle{background:#f8fafc}
-  .datebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  .datebar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .date-heading{display:flex;align-items:center;gap:12px;min-width:0}
+  .date-controls{display:flex;align-items:center;gap:12px;min-width:0}
+  .date-controls .date-input{min-width:0}
   .date-title{font-size:21px;font-weight:800;letter-spacing:-.04em;margin-right:4px}
   .date-input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
   .progress-card{background:linear-gradient(110deg,#1e3d70,#315e9e);color:#fff;border-radius:17px;padding:18px 21px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;box-shadow:var(--shadow);margin-bottom:20px}
@@ -88,13 +91,13 @@
   @media(max-width:650px){
     .shell{padding:14px 11px 30px}
     .topbar{gap:10px}.top-actions{justify-content:flex-start}
-    /* Mobile date navigation: keep the heading on its own row and align controls below. */
-    .datebar{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;gap:8px;align-items:center}
-    .date-title{grid-column:1 / -1;grid-row:1;margin:0;font-size:21px;line-height:1.25}
-    #prevDay{grid-column:1;grid-row:2;width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px}
-    #datePicker{grid-column:2;grid-row:2;width:100%;min-width:0;height:46px;padding:7px 8px;font-size:14px}
-    #todayBtn{grid-column:3;grid-row:2;height:46px;padding:0 12px;white-space:nowrap}
-    #nextDay{grid-column:4;grid-row:2;width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px}
+    .datebar{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+    .date-heading{display:flex;align-items:center;gap:12px;width:100%}
+    .date-title{font-size:21px;line-height:1.25;margin:0;min-width:0}
+    .date-controls{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;width:100%}
+    #prevDay,#nextDay{width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px;flex:0 0 44px}
+    #datePicker{width:100%;height:46px;min-width:0;padding:7px 8px;font-size:14px}
+    #todayBtn{height:46px;padding:0 12px;white-space:nowrap}
     .panel{padding:15px 12px}
     .datebar{gap:7px}.date-title{width:100%}
     .set-row{grid-template-columns:48px minmax(0,1fr) 46px;gap:4px;padding:9px 5px}
@@ -130,11 +133,15 @@
     <p class="helper">이메일로 전송된 로그인 링크를 같은 기기에서 여세요. 로그인 전에도 이 기기에서는 기존처럼 이용할 수 있습니다.</p>
   </section>
   <section class="datebar">
-    <button class="btn" id="prevDay" aria-label="이전 날짜">←</button>
-    <div class="date-title" id="dateTitle"></div>
-    <input class="date-input" type="date" id="datePicker" aria-label="날짜 선택">
-    <button class="btn" id="todayBtn">오늘</button>
-    <button class="btn" id="nextDay" aria-label="다음 날짜">→</button>
+    <div class="date-heading">
+      <button class="btn" id="prevDay" aria-label="이전 날짜">←</button>
+      <div class="date-title" id="dateTitle"></div>
+    </div>
+    <div class="date-controls">
+      <input class="date-input" type="date" id="datePicker" aria-label="날짜 선택">
+      <button class="btn" id="todayBtn">오늘</button>
+      <button class="btn" id="nextDay" aria-label="다음 날짜">→</button>
+    </div>
   </section>
 
   <section class="progress-card">
