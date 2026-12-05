@@ -166,6 +166,7 @@ function renderLearn(){
  const formulaSearch=$('#searchFormula');
  const normalizeFormulaSearch=v=>String(v||'').normalize('NFC').trim().toLowerCase();
  let formulaComposing=false;
+ let formulaSearchTimer=null;
  const applyFormulaSearch=()=>{
   searchText=formulaSearch.value;
   const q=normalizeFormulaSearch(searchText);
@@ -183,12 +184,19 @@ function renderLearn(){
   if(!visible&&!empty){empty=document.createElement('div');empty.className='empty';empty.textContent='검색 결과가 없습니다.';$('.formula-list').appendChild(empty)}
   if(empty)empty.hidden=visible>0;
  };
- // 한글 IME 조합 중에도 input 값은 검색에 반영합니다.
- // isComposing을 기준으로 차단하면 모바일 키보드에서 스페이스 입력 전까지
- // 검색이 갱신되지 않는 경우가 있습니다.
+ // 모바일 한글 IME는 마지막 받침을 compositionend 직후가 아니라
+ // 다음 이벤트 루프에서 input.value에 반영하는 경우가 있어 짧게 안정화 후 검색합니다.
+ const scheduleFormulaSearch=(delay=90)=>{
+  clearTimeout(formulaSearchTimer);
+  formulaSearchTimer=setTimeout(applyFormulaSearch,delay);
+ };
  formulaSearch.addEventListener('compositionstart',()=>{formulaComposing=true;});
- formulaSearch.addEventListener('compositionend',()=>{formulaComposing=false;applyFormulaSearch();});
- formulaSearch.addEventListener('input',()=>{applyFormulaSearch();});
+ formulaSearch.addEventListener('compositionend',()=>{
+  formulaComposing=false;
+  scheduleFormulaSearch(0);
+  setTimeout(()=>scheduleFormulaSearch(60),0);
+ });
+ formulaSearch.addEventListener('input',()=>scheduleFormulaSearch(90));
  $('#filterCat').addEventListener('change',e=>{filterCat=e.target.value;renderLearn()});
  $('#priorityOnly').addEventListener('change',e=>{showOnlyPriority=e.target.checked;renderLearn()});
 }
