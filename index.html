@@ -88,6 +88,13 @@
   @media(max-width:650px){
     .shell{padding:14px 11px 30px}
     .topbar{gap:10px}.top-actions{justify-content:flex-start}
+    /* Mobile date navigation: keep the heading on its own row and align controls below. */
+    .datebar{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;gap:8px;align-items:center}
+    .date-title{grid-column:1 / -1;grid-row:1;margin:0;font-size:21px;line-height:1.25}
+    #prevDay{grid-column:1;grid-row:2;width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px}
+    #datePicker{grid-column:2;grid-row:2;width:100%;min-width:0;height:46px;padding:7px 8px;font-size:14px}
+    #todayBtn{grid-column:3;grid-row:2;height:46px;padding:0 12px;white-space:nowrap}
+    #nextDay{grid-column:4;grid-row:2;width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px}
     .panel{padding:15px 12px}
     .datebar{gap:7px}.date-title{width:100%}
     .set-row{grid-template-columns:48px minmax(0,1fr) 46px;gap:4px;padding:9px 5px}
