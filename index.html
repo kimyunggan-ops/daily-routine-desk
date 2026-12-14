@@ -86,60 +86,49 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);background:#1f2937;color:white;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 6px 22px #0002;z-index:20}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* Monthly achievement overview */
-  .achievement-panel{margin:0 0 20px}
-  .achievement-panel .panel-head{align-items:center}
-  .achievement-month-nav{display:flex;align-items:center;gap:9px;flex:0 0 auto}
-  .achievement-month-nav strong{font-size:15px;min-width:112px;text-align:center;letter-spacing:-.02em}
+  /* Integrated calendar + monthly achievement popover */
+  .date-picker-wrap{position:relative;min-width:0;width:100%}
+  .date-picker-trigger{width:100%;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer}
+  .calendar-icon{width:20px;height:20px;flex:0 0 auto;opacity:.8}
+  .date-picker-trigger:focus-visible{outline:3px solid #3977e855;outline-offset:2px}
+  .date-picker-popover{position:absolute;z-index:50;top:calc(100% + 8px);left:0;width:min(420px,calc(100vw - 30px));max-height:min(78vh,690px);overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#fff;border:1px solid #e0e6ef;border-radius:15px;box-shadow:0 16px 42px rgba(22,38,62,.18)}
+  .date-picker-popover[hidden]{display:none!important}
+  .date-picker-popover-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+  .date-picker-popover-head>strong{font-size:15px;font-weight:800;color:#26364d}
+  .achievement-month-nav{display:flex;align-items:center;gap:6px;flex:0 0 auto}
   .achievement-month-nav button{width:32px;height:32px;padding:0;border-radius:9px;font-size:17px}
-  .achievement-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 18px}
-  .achievement-stat{min-width:0;padding:13px 14px;border:1px solid #e9eef5;border-radius:13px;background:#f9fbfe}
-  .achievement-stat-label{font-size:11px;color:var(--muted);font-weight:700}
-  .achievement-stat-value{margin-top:5px;font-size:25px;line-height:1.15;font-weight:850;letter-spacing:-.045em;color:#233d62}
-  .achievement-stat-unit{font-size:12px;font-weight:650;letter-spacing:0;color:#687386}
-  .achievement-stat-detail{margin-top:4px;font-size:10px;color:#8792a2;line-height:1.4}
-  .achievement-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .achievement-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 11px}
+  .achievement-stat{min-width:0;padding:8px 7px;border:1px solid #e9eef5;border-radius:10px;background:#f9fbfe}
+  .achievement-stat-label{font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .achievement-stat-value{margin-top:3px;font-size:18px;line-height:1.1;font-weight:850;letter-spacing:-.04em;color:#233d62}
+  .achievement-stat-unit{font-size:10px;font-weight:650;letter-spacing:0;color:#687386}
+  .achievement-stat-detail{margin-top:3px;font-size:9px;color:#8792a2;line-height:1.25}
+  .achievement-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
   .achievement-weekday{text-align:center;padding:5px 0;font-size:11px;font-weight:800;color:#8b95a4}
   .achievement-weekday:first-child{color:#c36b6b}
-  .achievement-day,.achievement-blank{min-width:0;aspect-ratio:1/1;border-radius:12px}
+  .achievement-day,.achievement-blank{min-width:0;aspect-ratio:1/1;border-radius:9px}
   .achievement-day{position:relative;border:1px solid transparent;background:#f4f6f9;color:#48566b;font-weight:750;font-size:13px;transition:transform .12s,border-color .12s;display:grid;place-items:center}
   .achievement-day:not(:disabled):hover{transform:translateY(-1px);border-color:#9cb9dc}
   .achievement-day.level-1{background:#e6f2fc;color:#42688f}
   .achievement-day.level-2{background:#c8e3f8;color:#315f89}
   .achievement-day.level-3{background:#8fc8ed;color:#174e78}
   .achievement-day.level-4{background:#3977e8;color:#fff}
-  .achievement-day.selected{outline:2px solid #172033;outline-offset:2px}
-  .achievement-day:disabled{opacity:.35;cursor:default}
-  .achievement-legend{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:10px;color:#8792a2;font-size:10px}
-  .achievement-legend i{display:inline-block;width:12px;height:12px;border-radius:4px}
-  .achievement-insight{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:12px;background:#f2f7fd;color:#395879;font-size:12px}
-  .achievement-insight strong{font-size:13px;color:#244b75}
+  .achievement-day.selected{outline:2px solid #172033;outline-offset:1px}
+  .achievement-legend{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:8px;color:#8792a2;font-size:9px}
+  .achievement-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+  .achievement-insight{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border-radius:9px;background:#f2f7fd;color:#395879;font-size:10px}
+  .achievement-insight strong{font-size:11px;color:#244b75}
+  .date-picker-footnote{margin-top:8px;font-size:9px;line-height:1.4;color:#8792a2}
   @media(max-width:650px){
-    .achievement-panel{padding:15px 12px}
-    .achievement-panel .panel-head{align-items:flex-start;flex-direction:column}
-    .achievement-month-nav{align-self:stretch;justify-content:space-between}
-    .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
-    .achievement-stat{padding:11px 12px}
-    .achievement-stat-value{font-size:23px}
-    .achievement-calendar{gap:4px}
-    .achievement-day,.achievement-blank{border-radius:9px}
+    .date-picker-popover{width:min(420px,calc(100vw - 22px));max-height:76vh;padding:12px}
+    .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+    .achievement-stat{padding:7px 9px}
+    .achievement-stat-value{font-size:17px}
+    .achievement-calendar{gap:3px}
+    .achievement-day,.achievement-blank{border-radius:8px}
     .achievement-day{font-size:12px}
     .achievement-insight{align-items:flex-start;flex-direction:column}
   }
-
-
-  /* Keep the dashboard uncluttered; open achievements on demand. */
-  #achievementDialog{width:min(860px,calc(100% - 24px));max-width:860px;max-height:92vh;margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible}
-  #achievementDialog::backdrop{background:rgba(18,28,45,.48);backdrop-filter:blur(2px)}
-  #achievementDialog .achievement-panel{margin:0;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 22px 70px rgba(15,25,45,.25)}
-  #achievementDialog .achievement-month-nav{flex-wrap:wrap}
-  @media(max-width:650px){
-    #achievementDialog{width:calc(100% - 16px);max-height:94vh}
-    #achievementDialog .achievement-panel{max-height:94vh;padding:16px 13px}
-    #achievementDialog .panel-head{gap:10px}
-    #achievementDialog .achievement-month-nav{align-self:stretch;justify-content:flex-start}
-  }
-
   @media(max-width:900px){.layout{grid-template-columns:1fr}.shell{padding:20px 15px 36px}}
   @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 54px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
 
@@ -151,7 +140,7 @@
     .date-title{font-size:21px;line-height:1.25;margin:0;min-width:0}
     .date-controls{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;width:100%}
     #prevDay,#nextDay{width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px;flex:0 0 44px}
-    #datePicker{width:100%;height:46px;min-width:0;padding:7px 8px;font-size:14px}
+    #datePickerButton{width:100%;height:46px;min-width:0;padding:7px 10px;font-size:14px}
     #todayBtn{height:46px;padding:0 12px;white-space:nowrap}
     .panel{padding:15px 12px}
     .datebar{gap:7px}.date-title{width:100%}
@@ -169,7 +158,6 @@
       <div><div class="eyebrow">YOUR PERSONAL DASHBOARD</div><h1>Daily Routine Desk</h1></div>
     </div>
     <div class="top-actions">
-      <button class="btn subtle" id="achievementOpen" type="button">월간 성취</button>
       <span id="syncStatus" class="tag" style="background:#fff5e4;color:#946200">로그인 필요</span>
       <button class="btn primary" id="loginBtn">클라우드 로그인</button>
       <button class="btn subtle" id="logoutBtn" hidden>로그아웃</button>
@@ -194,7 +182,26 @@
       <div class="date-title" id="dateTitle"></div>
     </div>
     <div class="date-controls">
-      <input class="date-input" type="date" id="datePicker" aria-label="날짜 선택">
+      <div class="date-picker-wrap" id="datePickerWrap">
+        <button class="date-input date-picker-trigger" type="button" id="datePickerButton" aria-label="날짜 및 월간 성취 선택" aria-expanded="false" aria-controls="datePickerPopover">
+          <span id="datePickerLabel"></span>
+          <svg class="calendar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v4M16.5 3.5v4M4 9h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="date-picker-popover" id="datePickerPopover" hidden>
+          <div class="date-picker-popover-head">
+            <strong id="achievementMonthTitle"></strong>
+            <div class="achievement-month-nav">
+              <button class="btn" id="achievementPrev" type="button" aria-label="이전 달">‹</button>
+              <button class="btn" id="achievementNext" type="button" aria-label="다음 달">›</button>
+            </div>
+          </div>
+          <div class="achievement-stats" id="achievementStats"></div>
+          <div class="achievement-calendar" id="achievementCalendar"></div>
+          <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
+          <div class="achievement-insight" id="achievementInsight"></div>
+          <div class="date-picker-footnote">날짜별 색상은 해당 날짜의 학습·운동 완료량을 나타냅니다. 날짜를 선택하면 그날의 루틴으로 이동합니다.</div>
+        </div>
+      </div>
       <button class="btn" id="todayBtn">오늘</button>
       <button class="btn" id="nextDay" aria-label="다음 날짜">→</button>
     </div>
@@ -208,25 +215,6 @@
     </div>
     <div class="progress-number" id="progressNumber">0%</div>
   </section>
-
-  <dialog id="achievementDialog" aria-labelledby="achievementHeading">
-  <section class="panel achievement-panel" id="achievementPanel">
-    <div class="panel-head">
-      <div><h2 id="achievementHeading">월간 성취 현황</h2><div class="panel-desc">매일의 학습과 운동이 쌓인 모습을 한눈에 확인하세요. 날짜를 누르면 해당 날짜의 기록으로 이동합니다.</div></div>
-      <div class="achievement-month-nav">
-        <button class="btn" id="achievementPrev" aria-label="이전 달">‹</button>
-        <strong id="achievementMonthTitle"></strong>
-        <button class="btn" id="achievementNext" aria-label="다음 달">›</button>
-        <button class="btn" id="achievementClose" type="button" aria-label="월간 성취 닫기">✕</button>
-      </div>
-    </div>
-    <div class="achievement-stats" id="achievementStats"></div>
-    <div class="achievement-calendar" id="achievementCalendar"></div>
-    <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
-    <div class="achievement-insight" id="achievementInsight"></div>
-    <div class="helper">집계 기준: 영어 복습 1칸 + 방제·본초 학습 1칸 + 운동 3세트 × 5종목 = 하루 최대 17칸입니다. 업무 To-do는 별도로 관리하며 이 집계에는 포함하지 않습니다.</div>
-  </section>
-  </dialog>
 
   <main class="layout">
     <div class="stack">
@@ -449,7 +437,7 @@
   function updateDateHeader(){
     const d=new Date(selectedDate+'T12:00:00');
     $('#dateTitle').textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
-    $('#datePicker').value=selectedDate;
+    $('#datePickerLabel').textContent=selectedDate;
   }
   function render(){
     achievementMonth = new Date(selectedDate + 'T12:00:00');
@@ -504,9 +492,8 @@
       const active = stats.total > 0;
       if(active){recordedDays++;streak++;bestStreak=Math.max(bestStreak,streak);}else{streak=0;}
       const level = stats.total===0 ? 0 : Math.min(4,Math.ceil(stats.total/17*4));
-      const future = key > todayKey;
       const selected = key === selectedDate ? ' selected' : '';
-      calendarCells.push(`<button class="achievement-day level-${level}${selected}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17"${future?' disabled':''}>${dayNumber}</button>`);
+      calendarCells.push(`<button class="achievement-day level-${level}${selected}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17">${dayNumber}</button>`);
     }
 
     const currentDayActive = key => routineStatsForDay(state.days[key]).total > 0;
@@ -546,7 +533,6 @@
     else if(el.matches('[data-set][data-exercise]')){d.workouts[Number(el.dataset.set)][Number(el.dataset.exercise)]=el.checked;save();render();}
     else if(el.matches('[data-todo-check]')){const t=d.todos.find(x=>x.id===el.dataset.todoCheck);if(t)t.done=el.checked;save();renderTodos(d);}
     else if(el.matches('[data-someday-check]')){const t=state.someday.find(x=>x.id===el.dataset.somedayCheck);if(t)t.done=el.checked;save();renderSomeday();}
-    else if(el.id==='datePicker'){selectedDate=el.value||localDateKey(new Date());render();}
     else if(el.id==='vocabUrl'||el.id==='formulaUrl'){state.links[el.id==='vocabUrl'?'vocab':'formula']=el.value.trim();save();showToast('바로가기 주소를 저장했습니다.');}
   });
   document.addEventListener('input',e=>{
@@ -563,18 +549,34 @@
   $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
   $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
   $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
-  $('#achievementOpen').addEventListener('click',()=>{
-    renderAchievements();
-    $('#achievementDialog').showModal();
+  const datePickerWrap=$('#datePickerWrap');
+  const datePickerButton=$('#datePickerButton');
+  const datePickerPopover=$('#datePickerPopover');
+  function closeDatePicker(){
+    datePickerPopover.hidden=true;
+    datePickerButton.setAttribute('aria-expanded','false');
+  }
+  datePickerButton.addEventListener('click',()=>{
+    if(datePickerPopover.hidden){
+      achievementMonth=new Date(selectedDate+'T12:00:00');
+      renderAchievements();
+      datePickerPopover.hidden=false;
+      datePickerButton.setAttribute('aria-expanded','true');
+    } else closeDatePicker();
   });
-  $('#achievementClose').addEventListener('click',()=>$('#achievementDialog').close());
+  document.addEventListener('click',e=>{
+    if(!datePickerWrap.contains(e.target)) closeDatePicker();
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!datePickerPopover.hidden) closeDatePicker();
+  });
   $('#achievementPrev').addEventListener('click',()=>shiftAchievementMonth(-1));
   $('#achievementNext').addEventListener('click',()=>shiftAchievementMonth(1));
   $('#achievementCalendar').addEventListener('click',e=>{
     const button=e.target.closest('[data-ach-date]');
     if(!button || button.disabled)return;
     selectedDate=button.dataset.achDate;
-    $('#achievementDialog').close();
+    closeDatePicker();
     render();
   });
   $('#clearDone').addEventListener('click',()=>{const d=day();d.todos=d.todos.filter(t=>!t.done);save();renderTodos(d);showToast('완료한 할 일을 정리했습니다.');});
