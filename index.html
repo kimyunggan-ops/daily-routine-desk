@@ -435,6 +435,7 @@
     $('#datePicker').value=selectedDate;
   }
   function render(){
+    achievementMonth = new Date(selectedDate + 'T12:00:00');
     const d=day(); updateDateHeader();
     document.querySelectorAll('[data-study]').forEach(el=>el.checked=!!d.study[el.dataset.study]);
     const sets=$('#sets');
