@@ -85,6 +85,48 @@
   .footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#98a1af;font-size:11px;margin-top:16px;padding:0 3px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);background:#1f2937;color:white;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 6px 22px #0002;z-index:20}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* Monthly achievement overview */
+  .achievement-panel{margin:0 0 20px}
+  .achievement-panel .panel-head{align-items:center}
+  .achievement-month-nav{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+  .achievement-month-nav strong{font-size:15px;min-width:112px;text-align:center;letter-spacing:-.02em}
+  .achievement-month-nav button{width:32px;height:32px;padding:0;border-radius:9px;font-size:17px}
+  .achievement-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 18px}
+  .achievement-stat{min-width:0;padding:13px 14px;border:1px solid #e9eef5;border-radius:13px;background:#f9fbfe}
+  .achievement-stat-label{font-size:11px;color:var(--muted);font-weight:700}
+  .achievement-stat-value{margin-top:5px;font-size:25px;line-height:1.15;font-weight:850;letter-spacing:-.045em;color:#233d62}
+  .achievement-stat-unit{font-size:12px;font-weight:650;letter-spacing:0;color:#687386}
+  .achievement-stat-detail{margin-top:4px;font-size:10px;color:#8792a2;line-height:1.4}
+  .achievement-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .achievement-weekday{text-align:center;padding:5px 0;font-size:11px;font-weight:800;color:#8b95a4}
+  .achievement-weekday:first-child{color:#c36b6b}
+  .achievement-day,.achievement-blank{min-width:0;aspect-ratio:1/1;border-radius:12px}
+  .achievement-day{position:relative;border:1px solid transparent;background:#f4f6f9;color:#48566b;font-weight:750;font-size:13px;transition:transform .12s,border-color .12s;display:grid;place-items:center}
+  .achievement-day:not(:disabled):hover{transform:translateY(-1px);border-color:#9cb9dc}
+  .achievement-day.level-1{background:#e6f2fc;color:#42688f}
+  .achievement-day.level-2{background:#c8e3f8;color:#315f89}
+  .achievement-day.level-3{background:#8fc8ed;color:#174e78}
+  .achievement-day.level-4{background:#3977e8;color:#fff}
+  .achievement-day.selected{outline:2px solid #172033;outline-offset:2px}
+  .achievement-day:disabled{opacity:.35;cursor:default}
+  .achievement-legend{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:10px;color:#8792a2;font-size:10px}
+  .achievement-legend i{display:inline-block;width:12px;height:12px;border-radius:4px}
+  .achievement-insight{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:12px;background:#f2f7fd;color:#395879;font-size:12px}
+  .achievement-insight strong{font-size:13px;color:#244b75}
+  @media(max-width:650px){
+    .achievement-panel{padding:15px 12px}
+    .achievement-panel .panel-head{align-items:flex-start;flex-direction:column}
+    .achievement-month-nav{align-self:stretch;justify-content:space-between}
+    .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+    .achievement-stat{padding:11px 12px}
+    .achievement-stat-value{font-size:23px}
+    .achievement-calendar{gap:4px}
+    .achievement-day,.achievement-blank{border-radius:9px}
+    .achievement-day{font-size:12px}
+    .achievement-insight{align-items:flex-start;flex-direction:column}
+  }
+
   @media(max-width:900px){.layout{grid-template-columns:1fr}.shell{padding:20px 15px 36px}}
   @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 54px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
 
@@ -151,6 +193,22 @@
       <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
     </div>
     <div class="progress-number" id="progressNumber">0%</div>
+  </section>
+
+  <section class="panel achievement-panel" id="achievementPanel">
+    <div class="panel-head">
+      <div><h2>월간 성취 현황</h2><div class="panel-desc">매일의 학습과 운동이 쌓인 모습을 한눈에 확인하세요. 날짜를 누르면 해당 날짜의 기록으로 이동합니다.</div></div>
+      <div class="achievement-month-nav">
+        <button class="btn" id="achievementPrev" aria-label="이전 달">‹</button>
+        <strong id="achievementMonthTitle"></strong>
+        <button class="btn" id="achievementNext" aria-label="다음 달">›</button>
+      </div>
+    </div>
+    <div class="achievement-stats" id="achievementStats"></div>
+    <div class="achievement-calendar" id="achievementCalendar"></div>
+    <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
+    <div class="achievement-insight" id="achievementInsight"></div>
+    <div class="helper">집계 기준: 영어 복습 1칸 + 방제·본초 학습 1칸 + 운동 3세트 × 5종목 = 하루 최대 17칸입니다. 업무 To-do는 별도로 관리하며 이 집계에는 포함하지 않습니다.</div>
   </section>
 
   <main class="layout">
@@ -240,6 +298,7 @@
   const makeDay = () => ({study:{vocab:false,formula:false},workouts:[makeSet(),makeSet(),makeSet()],todos:[],dailyMemo:''});
   const uid = () => (Date.now().toString(36) + Math.random().toString(36).slice(2,7));
   let selectedDate = localDateKey(new Date());
+  let achievementMonth = new Date(selectedDate + 'T12:00:00');
   let state = loadState();
   let toastTimer;
 
@@ -383,7 +442,7 @@
     $('#dailyMemo').value=d.dailyMemo;
     $('#generalMemo').value=state.generalMemo;
     $('#vocabUrl').value=state.links.vocab||''; $('#formulaUrl').value=state.links.formula||'';
-    renderTodos(d); renderSomeday(); updateProgress(d);
+    renderTodos(d); renderSomeday(); updateProgress(d); renderAchievements();
   }
   function updateProgress(d){
     const studyCount=Number(!!d.study.vocab)+Number(!!d.study.formula);
@@ -392,6 +451,64 @@
     $('#progressSub').textContent=`학습 ${studyCount}/2 · 운동 ${exerciseCount}/15`;
     $('#progressNumber').textContent=pct+'%'; $('#progressFill').style.width=pct+'%';
     $('#exerciseSummary').textContent=`운동 ${exerciseCount}/15개 완료 · 세트 코드 ${d.workouts.map(codeFor).join(' / ')}`;
+  }
+  function routineStatsForDay(record){
+    const study = record?.study || {};
+    const workouts = Array.isArray(record?.workouts) ? record.workouts : [];
+    const studyCount = Number(!!study.vocab) + Number(!!study.formula);
+    const exerciseCount = workouts.reduce((sum,set) => sum + (Array.isArray(set) ? set.filter(Boolean).length : 0), 0);
+    const exerciseSets = workouts.filter(set => Array.isArray(set) && set.some(Boolean)).length;
+    return {studyCount, exerciseCount, exerciseSets, total:studyCount + exerciseCount};
+  }
+  function shiftAchievementMonth(offset){
+    achievementMonth = new Date(achievementMonth.getFullYear(), achievementMonth.getMonth() + offset, 1);
+    renderAchievements();
+  }
+  function renderAchievements(){
+    const year = achievementMonth.getFullYear(), month = achievementMonth.getMonth();
+    const monthStart = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const todayKey = localDateKey(new Date());
+    const monthName = monthStart.toLocaleDateString('ko-KR',{year:'numeric',month:'long'});
+    $('#achievementMonthTitle').textContent = monthName;
+
+    let recordedDays = 0, studyTotal = 0, exerciseTotal = 0, exerciseSetsTotal = 0;
+    let bestStreak = 0, streak = 0;
+    const calendarCells = ['일','월','화','수','목','금','토'].map((w,i)=>`<div class="achievement-weekday">${w}</div>`);
+    for(let i=0;i<monthStart.getDay();i++) calendarCells.push('<div class="achievement-blank" aria-hidden="true"></div>');
+
+    for(let dayNumber=1; dayNumber<=daysInMonth; dayNumber++){
+      const key = `${year}-${String(month+1).padStart(2,'0')}-${String(dayNumber).padStart(2,'0')}`;
+      const stats = routineStatsForDay(state.days[key]);
+      studyTotal += stats.studyCount;
+      exerciseTotal += stats.exerciseCount;
+      exerciseSetsTotal += stats.exerciseSets;
+      const active = stats.total > 0;
+      if(active){recordedDays++;streak++;bestStreak=Math.max(bestStreak,streak);}else{streak=0;}
+      const level = stats.total===0 ? 0 : Math.min(4,Math.ceil(stats.total/17*4));
+      const future = key > todayKey;
+      const selected = key === selectedDate ? ' selected' : '';
+      calendarCells.push(`<button class="achievement-day level-${level}${selected}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17"${future?' disabled':''}>${dayNumber}</button>`);
+    }
+
+    const currentDayActive = key => routineStatsForDay(state.days[key]).total > 0;
+    let cursor = new Date(todayKey + 'T12:00:00');
+    if(!currentDayActive(todayKey)) cursor.setDate(cursor.getDate()-1);
+    let currentStreak = 0;
+    while(currentStreak < 3660 && currentDayActive(localDateKey(cursor))){
+      currentStreak++;
+      cursor.setDate(cursor.getDate()-1);
+    }
+
+    $('#achievementStats').innerHTML = [
+      ['루틴 기록일',recordedDays,'일','이번 달 1회 이상 기록한 날'],
+      ['운동 세트',exerciseSetsTotal,'세트','실제로 체크한 운동 세트'],
+      ['운동 종목',exerciseTotal,'회','운동 종목 체크 누계'],
+      ['학습 완료',studyTotal,'회','영어·방제 학습 체크 누계']
+    ].map(([label,value,unit,detail])=>`<div class="achievement-stat"><div class="achievement-stat-label">${label}</div><div class="achievement-stat-value">${value}<span class="achievement-stat-unit"> ${unit}</span></div><div class="achievement-stat-detail">${detail}</div></div>`).join('');
+
+    $('#achievementCalendar').innerHTML = calendarCells.join('');
+    $('#achievementInsight').innerHTML = `<strong>현재 연속 기록 ${currentStreak}일</strong><span>${monthName} 최장 연속 기록 ${bestStreak}일 · 달력의 진한 색일수록 완료한 루틴이 많습니다.</span>`;
   }
   function renderTodos(d){
     const list=$('#todoList');
@@ -428,6 +545,14 @@
   $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
   $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
   $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
+  $('#achievementPrev').addEventListener('click',()=>shiftAchievementMonth(-1));
+  $('#achievementNext').addEventListener('click',()=>shiftAchievementMonth(1));
+  $('#achievementCalendar').addEventListener('click',e=>{
+    const button=e.target.closest('[data-ach-date]');
+    if(!button || button.disabled)return;
+    selectedDate=button.dataset.achDate;
+    render();
+  });
   $('#clearDone').addEventListener('click',()=>{const d=day();d.todos=d.todos.filter(t=>!t.done);save();renderTodos(d);showToast('완료한 할 일을 정리했습니다.');});
   $('#copyCodes').addEventListener('click',async()=>{const codes=day().workouts.map(codeFor).join(' ');try{await navigator.clipboard.writeText(codes);showToast('세트 코드를 복사했습니다: '+codes);}catch(e){showToast('세트 코드: '+codes);}});
   $('#exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Daily_Routine_Backup_'+localDateKey(new Date())+'.json';a.click();URL.revokeObjectURL(url);showToast('백업 파일을 만들었습니다.');});
