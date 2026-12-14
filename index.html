@@ -127,6 +127,19 @@
     .achievement-insight{align-items:flex-start;flex-direction:column}
   }
 
+
+  /* Keep the dashboard uncluttered; open achievements on demand. */
+  #achievementDialog{width:min(860px,calc(100% - 24px));max-width:860px;max-height:92vh;margin:auto;padding:0;border:0;border-radius:18px;background:transparent;overflow:visible}
+  #achievementDialog::backdrop{background:rgba(18,28,45,.48);backdrop-filter:blur(2px)}
+  #achievementDialog .achievement-panel{margin:0;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 22px 70px rgba(15,25,45,.25)}
+  #achievementDialog .achievement-month-nav{flex-wrap:wrap}
+  @media(max-width:650px){
+    #achievementDialog{width:calc(100% - 16px);max-height:94vh}
+    #achievementDialog .achievement-panel{max-height:94vh;padding:16px 13px}
+    #achievementDialog .panel-head{gap:10px}
+    #achievementDialog .achievement-month-nav{align-self:stretch;justify-content:flex-start}
+  }
+
   @media(max-width:900px){.layout{grid-template-columns:1fr}.shell{padding:20px 15px 36px}}
   @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 54px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
 
@@ -156,6 +169,7 @@
       <div><div class="eyebrow">YOUR PERSONAL DASHBOARD</div><h1>Daily Routine Desk</h1></div>
     </div>
     <div class="top-actions">
+      <button class="btn subtle" id="achievementOpen" type="button">월간 성취</button>
       <span id="syncStatus" class="tag" style="background:#fff5e4;color:#946200">로그인 필요</span>
       <button class="btn primary" id="loginBtn">클라우드 로그인</button>
       <button class="btn subtle" id="logoutBtn" hidden>로그아웃</button>
@@ -195,13 +209,15 @@
     <div class="progress-number" id="progressNumber">0%</div>
   </section>
 
+  <dialog id="achievementDialog" aria-labelledby="achievementHeading">
   <section class="panel achievement-panel" id="achievementPanel">
     <div class="panel-head">
-      <div><h2>월간 성취 현황</h2><div class="panel-desc">매일의 학습과 운동이 쌓인 모습을 한눈에 확인하세요. 날짜를 누르면 해당 날짜의 기록으로 이동합니다.</div></div>
+      <div><h2 id="achievementHeading">월간 성취 현황</h2><div class="panel-desc">매일의 학습과 운동이 쌓인 모습을 한눈에 확인하세요. 날짜를 누르면 해당 날짜의 기록으로 이동합니다.</div></div>
       <div class="achievement-month-nav">
         <button class="btn" id="achievementPrev" aria-label="이전 달">‹</button>
         <strong id="achievementMonthTitle"></strong>
         <button class="btn" id="achievementNext" aria-label="다음 달">›</button>
+        <button class="btn" id="achievementClose" type="button" aria-label="월간 성취 닫기">✕</button>
       </div>
     </div>
     <div class="achievement-stats" id="achievementStats"></div>
@@ -210,6 +226,7 @@
     <div class="achievement-insight" id="achievementInsight"></div>
     <div class="helper">집계 기준: 영어 복습 1칸 + 방제·본초 학습 1칸 + 운동 3세트 × 5종목 = 하루 최대 17칸입니다. 업무 To-do는 별도로 관리하며 이 집계에는 포함하지 않습니다.</div>
   </section>
+  </dialog>
 
   <main class="layout">
     <div class="stack">
@@ -546,12 +563,18 @@
   $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
   $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
   $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
+  $('#achievementOpen').addEventListener('click',()=>{
+    renderAchievements();
+    $('#achievementDialog').showModal();
+  });
+  $('#achievementClose').addEventListener('click',()=>$('#achievementDialog').close());
   $('#achievementPrev').addEventListener('click',()=>shiftAchievementMonth(-1));
   $('#achievementNext').addEventListener('click',()=>shiftAchievementMonth(1));
   $('#achievementCalendar').addEventListener('click',e=>{
     const button=e.target.closest('[data-ach-date]');
     if(!button || button.disabled)return;
     selectedDate=button.dataset.achDate;
+    $('#achievementDialog').close();
     render();
   });
   $('#clearDone').addEventListener('click',()=>{const d=day();d.todos=d.todos.filter(t=>!t.done);save();renderTodos(d);showToast('완료한 할 일을 정리했습니다.');});
