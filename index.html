@@ -700,7 +700,11 @@
     } else closeDatePicker();
   });
   document.addEventListener('click',e=>{
-    if(!datePickerWrap.contains(e.target)) closeDatePicker();
+    // Calendar clicks can replace their own button during render(); use the
+    // original event path so an in-calendar click is not mistaken for outside.
+    const path=typeof e.composedPath==='function'?e.composedPath():[];
+    const clickedInside=path.length?path.includes(datePickerWrap):datePickerWrap.contains(e.target);
+    if(!clickedInside) closeDatePicker();
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!datePickerPopover.hidden) closeDatePicker();
