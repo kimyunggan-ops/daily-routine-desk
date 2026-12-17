@@ -769,7 +769,13 @@
     selectedDate=button.dataset.achDate;
     render();
   });
-  $('#clearDone').addEventListener('click',()=>{const d=day();d.todos=d.todos.filter(t=>!t.done);save();renderTodos(d);showToast('완료한 할 일을 정리했습니다.');});
+  $('#clearDone').addEventListener('click',()=>{
+    const d=day();
+    const completedIds=new Set(d.todos.filter(t=>t.done).map(t=>t.id));
+    d.todos=d.todos.filter(t=>!t.done);
+    if(state.calendarNotes?.[selectedDate])state.calendarNotes[selectedDate]=state.calendarNotes[selectedDate].filter(note=>!completedIds.has(note.id));
+    save();renderTodos(d);renderAchievements();showToast('완료한 항목을 정리했습니다.');
+  });
   $('#copyCodes').addEventListener('click',async()=>{const codes=day().workouts.map(codeFor).join(' ');try{await navigator.clipboard.writeText(codes);showToast('세트 코드를 복사했습니다: '+codes);}catch(e){showToast('세트 코드: '+codes);}});
   $('#exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Daily_Routine_Backup_'+localDateKey(new Date())+'.json';a.click();URL.revokeObjectURL(url);showToast('백업 파일을 만들었습니다.');});
   $('#importBtn').addEventListener('click',()=>$('#importFile').click());
