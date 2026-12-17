@@ -119,6 +119,30 @@
   .achievement-insight{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border-radius:9px;background:#f2f7fd;color:#395879;font-size:10px}
   .achievement-insight strong{font-size:11px;color:#244b75}
   .date-picker-footnote{margin-top:8px;font-size:9px;line-height:1.4;color:#8792a2}
+
+  .achievement-day.has-calendar-notes::after{content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;background:#d18a28;box-shadow:0 0 0 1px #fff}
+  .calendar-note-editor{margin-top:12px;padding-top:11px;border-top:1px solid #edf0f4}
+  .calendar-note-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .calendar-note-head strong{font-size:12px;color:#344054}
+  .calendar-note-head span{font-size:10px;color:#8993a3}
+  .calendar-note-form{display:flex;gap:7px}
+  .calendar-note-form .field{padding:8px 10px;font-size:12px}
+  .calendar-note-form .btn{padding:7px 11px;font-size:12px;white-space:nowrap}
+  .calendar-note-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+  .calendar-note-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid #edf0f4;border-radius:8px;background:#fcfdff}
+  .calendar-note-item input{width:15px;height:15px;accent-color:var(--green);flex:0 0 auto}
+  .calendar-note-text{flex:1;min-width:0;font-size:11px;color:#475467;overflow-wrap:anywhere}
+  .calendar-note-item.done .calendar-note-text{text-decoration:line-through;color:#9aa3b2}
+  .calendar-note-delete{border:0;background:transparent;color:#9aa3b2;font-size:16px;padding:0 3px;line-height:1}
+  .calendar-note-delete:hover{color:var(--rose)}
+  .calendar-note-empty{padding:8px 4px;text-align:center;font-size:10px;color:#a0a8b5}
+  .someday-item{position:relative}
+  .someday-drag-handle{flex:0 0 auto;border:0;background:transparent;color:#98a2b3;font-size:20px;line-height:1;padding:3px 5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .someday-drag-handle:active{cursor:grabbing;color:#3977e8}
+  .someday-item.dragging{opacity:.42;background:#edf4ff;border-style:dashed}
+  .someday-item.drag-over{outline:2px solid #a8c5ec;outline-offset:1px}
+  @media(max-width:650px){.calendar-note-form .field{font-size:16px}.calendar-note-item{padding:9px 8px}.someday-drag-handle{font-size:23px;padding:5px 8px}}
+
   @media(max-width:650px){
     .date-picker-popover{width:min(420px,calc(100vw - 22px));max-height:76vh;padding:12px}
     .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
@@ -199,7 +223,15 @@
           <div class="achievement-calendar" id="achievementCalendar"></div>
           <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
           <div class="achievement-insight" id="achievementInsight"></div>
-          <div class="date-picker-footnote">날짜별 색상은 해당 날짜의 학습·운동 완료량을 나타냅니다. 날짜를 선택하면 그날의 루틴으로 이동합니다.</div>
+          <section class="calendar-note-editor" aria-label="날짜별 업무 메모">
+            <div class="calendar-note-head"><strong id="calendarNoteDate"></strong><span id="calendarNoteCount"></span></div>
+            <form class="calendar-note-form" id="calendarNoteForm">
+              <input class="field" id="calendarNoteInput" maxlength="160" placeholder="이 날짜에 기억할 업무 입력..." autocomplete="off">
+              <button class="btn primary" type="submit">추가</button>
+            </form>
+            <ul class="calendar-note-list" id="calendarNoteList"></ul>
+          </section>
+          <div class="date-picker-footnote">업무상 일정과 메모만 기록하는 달력입니다. 개인 일정은 이곳에 저장하지 않습니다.</div>
         </div>
       </div>
       <button class="btn" id="todayBtn">오늘</button>
@@ -311,10 +343,10 @@
   function loadState(){
     try {
       const raw=localStorage.getItem(KEY);
-      if(!raw) return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:''};
+      if(!raw) return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:'',calendarNotes:{}};
       const parsed=JSON.parse(raw);
-      return {links:{vocab:DEFAULT_VOCAB,formula:'',...(parsed.links||{})},days:parsed.days||{},someday:Array.isArray(parsed.someday)?parsed.someday:[],generalMemo:parsed.generalMemo||''};
-    } catch(e) { return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:''}; }
+      return {links:{vocab:DEFAULT_VOCAB,formula:'',...(parsed.links||{})},days:parsed.days||{},someday:Array.isArray(parsed.someday)?parsed.someday:[],generalMemo:parsed.generalMemo||'',calendarNotes:parsed.calendarNotes&&typeof parsed.calendarNotes==='object'?parsed.calendarNotes:{}};
+    } catch(e) { return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:'',calendarNotes:{}}; }
   }
   function save(){
     try { localStorage.setItem(KEY,JSON.stringify(state)); }
@@ -345,6 +377,21 @@
       return false;
     }
   }
+  function mergeCalendarNoteMaps(primary={},secondary={}){
+    const merged={...(primary||{})};
+    for(const [date,items] of Object.entries(secondary||{})){
+      const combined=[...(Array.isArray(merged[date])?merged[date]:[])];
+      const known=new Set(combined.map(x=>x.id));
+      for(const item of (Array.isArray(items)?items:[])){if(!known.has(item.id)){combined.push(item);known.add(item.id);}}
+      merged[date]=combined;
+    }
+    return merged;
+  }
+  function notesForDate(date){
+    if(!state.calendarNotes||typeof state.calendarNotes!=='object')state.calendarNotes={};
+    if(!Array.isArray(state.calendarNotes[date]))state.calendarNotes[date]=[];
+    return state.calendarNotes[date];
+  }
   async function startCloudSession(session) {
     if (!session?.user) return;
     cloudUser = session.user;
@@ -357,17 +404,18 @@
         links:{vocab:DEFAULT_VOCAB,formula:'',...(remote.data.links||{})},
         days:remote.data.days||{},
         someday:Array.isArray(remote.data.someday)?remote.data.someday:[],
-        generalMemo:remote.data.generalMemo||''
+        generalMemo:remote.data.generalMemo||'',
+        calendarNotes:remote.data.calendarNotes&&typeof remote.data.calendarNotes==='object'?remote.data.calendarNotes:{}
       };
       const localRaw = localStorage.getItem(KEY);
-      const localHasContent = !!(state.generalMemo.trim() || state.someday.length || Object.values(state.days||{}).some(d =>
+      const localHasContent = !!(state.generalMemo.trim() || state.someday.length || Object.values(state.calendarNotes||{}).some(items=>Array.isArray(items)&&items.length) || Object.values(state.days||{}).some(d =>
         !!(d.dailyMemo || (d.study && (d.study.vocab || d.study.formula)) || (Array.isArray(d.workouts) && d.workouts.some(set => Array.isArray(set) && set.some(Boolean))) || (Array.isArray(d.todos) && d.todos.length))
       ));
       if (localHasContent && localRaw && JSON.stringify(state) !== JSON.stringify(remoteState)) {
         if (!backupLocalBeforeCloud()) return;
         const useLocal = window.confirm(`이 기기에도 기존 기록이 있습니다.\n\n확인을 누르면 이 기기의 기록을 클라우드 기록에 병합합니다(같은 날짜의 충돌 항목은 이 기기 기록 우선).\n취소를 누르면 클라우드 기록으로 이 기기를 맞춥니다.\n\n기존 기록은 자동 백업해 두었습니다.`);
         if (useLocal) {
-          const merged = {...remoteState, links:{...remoteState.links,...state.links}, days:{...remoteState.days,...state.days}, someday:[...remoteState.someday], generalMemo:state.generalMemo || remoteState.generalMemo};
+          const merged = {...remoteState, links:{...remoteState.links,...state.links}, days:{...remoteState.days,...state.days}, someday:[...remoteState.someday], generalMemo:state.generalMemo || remoteState.generalMemo, calendarNotes:mergeCalendarNoteMaps(remoteState.calendarNotes,state.calendarNotes)};
           const known = new Set(merged.someday.map(x=>x.id));
           for (const item of state.someday) if (!known.has(item.id)) merged.someday.push(item);
           state = merged;
@@ -403,7 +451,8 @@
           links:{vocab:DEFAULT_VOCAB,formula:'',...(payload.new.data.links||{})},
           days:payload.new.data.days||{},
           someday:Array.isArray(payload.new.data.someday)?payload.new.data.someday:[],
-          generalMemo:payload.new.data.generalMemo||''
+          generalMemo:payload.new.data.generalMemo||'',
+          calendarNotes:payload.new.data.calendarNotes&&typeof payload.new.data.calendarNotes==='object'?payload.new.data.calendarNotes:{}
         };
         localStorage.setItem(KEY,JSON.stringify(state));
         applyingRemote = false;
@@ -493,7 +542,9 @@
       if(active){recordedDays++;streak++;bestStreak=Math.max(bestStreak,streak);}else{streak=0;}
       const level = stats.total===0 ? 0 : Math.min(4,Math.ceil(stats.total/17*4));
       const selected = key === selectedDate ? ' selected' : '';
-      calendarCells.push(`<button class="achievement-day level-${level}${selected}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17">${dayNumber}</button>`);
+      const noteCount = Array.isArray(state.calendarNotes?.[key]) ? state.calendarNotes[key].length : 0;
+      const noteClass = noteCount ? ' has-calendar-notes' : '';
+      calendarCells.push(`<button class="achievement-day level-${level}${selected}${noteClass}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료 · 업무 메모 ${noteCount}건" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17, 업무 메모 ${noteCount}건">${dayNumber}</button>`);
     }
 
     const currentDayActive = key => routineStatsForDay(state.days[key]).total > 0;
@@ -513,7 +564,18 @@
     ].map(([label,value,unit,detail])=>`<div class="achievement-stat"><div class="achievement-stat-label">${label}</div><div class="achievement-stat-value">${value}<span class="achievement-stat-unit"> ${unit}</span></div><div class="achievement-stat-detail">${detail}</div></div>`).join('');
 
     $('#achievementCalendar').innerHTML = calendarCells.join('');
-    $('#achievementInsight').innerHTML = `<strong>현재 연속 기록 ${currentStreak}일</strong><span>${monthName} 최장 연속 기록 ${bestStreak}일 · 달력의 진한 색일수록 완료한 루틴이 많습니다.</span>`;
+    const monthPrefix=`${year}-${String(month+1).padStart(2,'0')}-`;
+    const businessNoteCount=Object.entries(state.calendarNotes||{}).filter(([date,items])=>date.startsWith(monthPrefix)&&Array.isArray(items)).reduce((sum,[,items])=>sum+items.length,0);
+    $('#achievementInsight').innerHTML = `<strong>현재 연속 기록 ${currentStreak}일</strong><span>${monthName} 최장 연속 기록 ${bestStreak}일 · 업무 메모 ${businessNoteCount}건</span>`;
+    renderCalendarNotes();
+  }
+  function renderCalendarNotes(){
+    const date=selectedDate;
+    const d=new Date(date+'T12:00:00');
+    $('#calendarNoteDate').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+' 업무 메모';
+    const items=notesForDate(date);
+    $('#calendarNoteCount').textContent=items.length?`총 ${items.length}건`:'기록 없음';
+    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}"><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="업무 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="업무 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 업무 메모가 없습니다.</li>';
   }
   function renderTodos(d){
     const list=$('#todoList');
@@ -524,7 +586,7 @@
   function renderSomeday(){
     const list=$('#somedayList');
     if(!state.someday.length)list.innerHTML='<li class="empty">아직 등록된 항목이 없습니다.</li>';
-    else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}"><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text">${esc(t.text)}</span><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+    else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}" data-someday-id="${esc(t.id)}"><span class="someday-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="끌어서 순서 변경">⠿</span><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text">${esc(t.text)}</span><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
   }
   function changeDay(offset){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+offset);selectedDate=localDateKey(d);render();}
   document.addEventListener('change',e=>{
@@ -533,6 +595,7 @@
     else if(el.matches('[data-set][data-exercise]')){d.workouts[Number(el.dataset.set)][Number(el.dataset.exercise)]=el.checked;save();render();}
     else if(el.matches('[data-todo-check]')){const t=d.todos.find(x=>x.id===el.dataset.todoCheck);if(t)t.done=el.checked;save();renderTodos(d);}
     else if(el.matches('[data-someday-check]')){const t=state.someday.find(x=>x.id===el.dataset.somedayCheck);if(t)t.done=el.checked;save();renderSomeday();}
+    else if(el.matches('[data-calendar-note-done]')){const t=notesForDate(selectedDate).find(x=>x.id===el.dataset.calendarNoteDone);if(t){t.done=el.checked;save();renderCalendarNotes();}}
     else if(el.id==='vocabUrl'||el.id==='formulaUrl'){state.links[el.id==='vocabUrl'?'vocab':'formula']=el.value.trim();save();showToast('바로가기 주소를 저장했습니다.');}
   });
   document.addEventListener('input',e=>{
@@ -544,9 +607,81 @@
     if(el.dataset.open){let url=state.links[el.dataset.open]||'';if(el.dataset.open==='formula'){url='https://kimyunggan-ops.github.io/daily-routine-desk/herbal_formula_master.html?v=11';state.links.formula=url;save();$('#formulaUrl').value=url;}if(url){window.open(url,'_blank','noopener');}else{$('#settings').open=true;$('#formulaUrl').focus();showToast('먼저 바로가기 주소를 입력해 주세요.');}}
     if(el.dataset.todoDelete){const d=day();d.todos=d.todos.filter(t=>t.id!==el.dataset.todoDelete);save();renderTodos(d);}
     if(el.dataset.somedayDelete){state.someday=state.someday.filter(t=>t.id!==el.dataset.somedayDelete);save();renderSomeday();}
+    if(el.dataset.calendarNoteDelete){const date=el.dataset.calendarNoteDate;state.calendarNotes[date]=notesForDate(date).filter(x=>x.id!==el.dataset.calendarNoteDelete);save();renderAchievements();}
   });
   $('#todoForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#todoInput');const text=input.value.trim();if(!text)return;day().todos.push({id:uid(),text,done:false});input.value='';save();renderTodos(day());input.focus();});
   $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
+  $('#calendarNoteForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const input=$('#calendarNoteInput'),text=input.value.trim();
+    if(!text)return;
+    notesForDate(selectedDate).push({id:uid(),text,done:false});
+    save();renderAchievements();input.value='';input.focus();
+  });
+  const somedayList=$('#somedayList');
+  let draggedSomedayItem=null;
+  let touchSortTimer=null,touchSortActive=false,touchSortId=null,touchSortPointer=null,touchSortStartY=0;
+  function moveSomedayItem(dragged,target,clientY){
+    if(!dragged||!target||dragged===target)return;
+    const rect=target.getBoundingClientRect();
+    if(clientY<rect.top+rect.height/2)somedayList.insertBefore(dragged,target);
+    else somedayList.insertBefore(dragged,target.nextSibling);
+  }
+  function commitSomedayOrder(){
+    const byId=new Map(state.someday.map(item=>[item.id,item]));
+    const ordered=[...somedayList.querySelectorAll('[data-someday-id]')].map(el=>byId.get(el.dataset.somedayId)).filter(Boolean);
+    if(ordered.length===state.someday.length){state.someday=ordered;save();renderSomeday();}
+    else renderSomeday();
+    somedayList.querySelectorAll('.dragging,.drag-over').forEach(el=>el.classList.remove('dragging','drag-over'));
+  }
+  somedayList.addEventListener('dragstart',e=>{
+    const handle=e.target.closest('.someday-drag-handle');if(!handle)return;
+    draggedSomedayItem=handle.closest('[data-someday-id]');if(!draggedSomedayItem)return;
+    e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedSomedayItem.dataset.somedayId);
+    draggedSomedayItem.classList.add('dragging');
+  });
+  somedayList.addEventListener('dragover',e=>{
+    if(!draggedSomedayItem)return;
+    const target=e.target.closest('[data-someday-id]');if(!target||target===draggedSomedayItem)return;
+    e.preventDefault();somedayList.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+    target.classList.add('drag-over');moveSomedayItem(draggedSomedayItem,target,e.clientY);
+  });
+  somedayList.addEventListener('drop',e=>{
+    if(!draggedSomedayItem)return;e.preventDefault();draggedSomedayItem.classList.remove('dragging');draggedSomedayItem=null;commitSomedayOrder();
+  });
+  somedayList.addEventListener('dragend',()=>{
+    if(draggedSomedayItem){draggedSomedayItem.classList.remove('dragging');draggedSomedayItem=null;commitSomedayOrder();}
+  });
+  somedayList.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('.someday-drag-handle');if(!handle||e.pointerType==='mouse')return;
+    const item=handle.closest('[data-someday-id]');if(!item)return;
+    touchSortId=item.dataset.somedayId;touchSortPointer=e.pointerId;touchSortStartY=e.clientY;touchSortActive=false;
+    touchSortTimer=setTimeout(()=>{
+      touchSortActive=true;item.classList.add('dragging');
+      try{handle.setPointerCapture(e.pointerId);}catch(err){}
+      showToast('끌어서 순서를 변경하세요.');
+    },220);
+  });
+  somedayList.addEventListener('pointermove',e=>{
+    if(touchSortPointer!==e.pointerId)return;
+    if(!touchSortActive){
+      if(Math.abs(e.clientY-touchSortStartY)>9){clearTimeout(touchSortTimer);touchSortTimer=null;touchSortPointer=null;touchSortId=null;}
+      return;
+    }
+    e.preventDefault();
+    const dragged=somedayList.querySelector(`[data-someday-id="${touchSortId}"]`);
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-someday-id]');
+    if(target&&dragged&&target!==dragged)moveSomedayItem(dragged,target,e.clientY);
+  });
+  function finishTouchSort(e){
+    if(touchSortPointer!==e.pointerId)return;
+    clearTimeout(touchSortTimer);touchSortTimer=null;
+    if(touchSortActive)commitSomedayOrder();
+    touchSortActive=false;touchSortPointer=null;touchSortId=null;
+  }
+  somedayList.addEventListener('pointerup',finishTouchSort);
+  somedayList.addEventListener('pointercancel',finishTouchSort);
+
   $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
   $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
   const datePickerWrap=$('#datePickerWrap');
@@ -576,14 +711,13 @@
     const button=e.target.closest('[data-ach-date]');
     if(!button || button.disabled)return;
     selectedDate=button.dataset.achDate;
-    closeDatePicker();
     render();
   });
   $('#clearDone').addEventListener('click',()=>{const d=day();d.todos=d.todos.filter(t=>!t.done);save();renderTodos(d);showToast('완료한 할 일을 정리했습니다.');});
   $('#copyCodes').addEventListener('click',async()=>{const codes=day().workouts.map(codeFor).join(' ');try{await navigator.clipboard.writeText(codes);showToast('세트 코드를 복사했습니다: '+codes);}catch(e){showToast('세트 코드: '+codes);}});
   $('#exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Daily_Routine_Backup_'+localDateKey(new Date())+'.json';a.click();URL.revokeObjectURL(url);showToast('백업 파일을 만들었습니다.');});
   $('#importBtn').addEventListener('click',()=>$('#importFile').click());
-  $('#importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!data.days)throw new Error('invalid');state={links:{vocab:DEFAULT_VOCAB,formula:'',...(data.links||{})},days:data.days||{},someday:Array.isArray(data.someday)?data.someday:[],generalMemo:data.generalMemo||''};save();render();showToast('백업을 불러왔습니다.');}catch(err){showToast('백업 파일을 읽지 못했습니다.');}e.target.value='';});
+  $('#importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!data.days)throw new Error('invalid');state={links:{vocab:DEFAULT_VOCAB,formula:'',...(data.links||{})},days:data.days||{},someday:Array.isArray(data.someday)?data.someday:[],generalMemo:data.generalMemo||'',calendarNotes:data.calendarNotes&&typeof data.calendarNotes==='object'?data.calendarNotes:{}};save();render();showToast('백업을 불러왔습니다.');}catch(err){showToast('백업 파일을 읽지 못했습니다.');}e.target.value='';});
   $('#loginBtn').addEventListener('click',()=>$('#authPanel').scrollIntoView({behavior:'smooth'}));
   $('#sendLogin').addEventListener('click',async()=>{
     const email=$('#authEmail').value.trim();
