@@ -327,6 +327,7 @@
   const SUPABASE_KEY = 'sb_publishable_9YJJ2BQcnXyldZzNlNQmGA_pIZWZLNK';
   const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   let cloudUser = null, cloudReady = false, saveTimer = null, applyingRemote = false;
+  let pendingCalendarTodoSync = false;
   const EXERCISES = ['Push-ups','SLDL','Squat','Dips','Inverted Row'];
   const LETTERS = ['a','b','c','d','e'];
   const DEFAULT_VOCAB = 'https://learn.dict.naver.com/wordbook/enkodict/#/my/cards?wbId=661485ff9d6c47679e1c921dbc886dcf&qt=0&st=0&name=Difficult%20words&tab=list&page=1';
@@ -392,6 +393,27 @@
     if(!Array.isArray(state.calendarNotes[date]))state.calendarNotes[date]=[];
     return state.calendarNotes[date];
   }
+  function syncCalendarNotesToTodos(){
+    let changed=false;
+    for(const [date,items] of Object.entries(state.calendarNotes||{})){
+      if(!Array.isArray(items)||!items.length)continue;
+      let record=state.days[date];
+      if(!record){record=makeDay();state.days[date]=record;changed=true;}
+      if(!Array.isArray(record.todos)){record.todos=[];changed=true;}
+      for(const note of items){
+        let todo=record.todos.find(item=>item.id===note.id);
+        if(!todo){
+          todo={id:note.id,text:note.text,done:!!note.done,calendarNote:true};
+          record.todos.push(todo);changed=true;
+        }else{
+          if(todo.text!==note.text){todo.text=note.text;changed=true;}
+          if(!!todo.done!==!!note.done){todo.done=!!note.done;changed=true;}
+          if(todo.calendarNote!==true){todo.calendarNote=true;changed=true;}
+        }
+      }
+    }
+    return changed;
+  }
   async function startCloudSession(session) {
     if (!session?.user) return;
     cloudUser = session.user;
@@ -440,6 +462,7 @@
       setSyncStatus('이 기기의 기존 기록을 클라우드에 저장했습니다.');
     }
     cloudReady = true;
+    if(pendingCalendarTodoSync){pendingCalendarTodoSync=false;save();}
     document.getElementById('authPanel').hidden = true;
     document.getElementById('loginBtn').hidden = true;
     document.getElementById('logoutBtn').hidden = false;
@@ -490,6 +513,7 @@
   }
   function render(){
     achievementMonth = new Date(selectedDate + 'T12:00:00');
+    if(syncCalendarNotesToTodos()){pendingCalendarTodoSync=true;save();}
     const d=day(); updateDateHeader();
     document.querySelectorAll('[data-study]').forEach(el=>el.checked=!!d.study[el.dataset.study]);
     const sets=$('#sets');
@@ -593,9 +617,23 @@
     const el=e.target; const d=day();
     if(el.matches('[data-study]')){d.study[el.dataset.study]=el.checked;save();updateProgress(d);}
     else if(el.matches('[data-set][data-exercise]')){d.workouts[Number(el.dataset.set)][Number(el.dataset.exercise)]=el.checked;save();render();}
-    else if(el.matches('[data-todo-check]')){const t=d.todos.find(x=>x.id===el.dataset.todoCheck);if(t)t.done=el.checked;save();renderTodos(d);}
+    else if(el.matches('[data-todo-check]')){
+      const t=d.todos.find(x=>x.id===el.dataset.todoCheck);
+      if(t)t.done=el.checked;
+      const linkedNote=(state.calendarNotes?.[selectedDate]||[]).find(x=>x.id===el.dataset.todoCheck);
+      if(linkedNote)linkedNote.done=el.checked;
+      save();renderTodos(d);if(linkedNote)renderCalendarNotes();
+    }
     else if(el.matches('[data-someday-check]')){const t=state.someday.find(x=>x.id===el.dataset.somedayCheck);if(t)t.done=el.checked;save();renderSomeday();}
-    else if(el.matches('[data-calendar-note-done]')){const t=notesForDate(selectedDate).find(x=>x.id===el.dataset.calendarNoteDone);if(t){t.done=el.checked;save();renderCalendarNotes();}}
+    else if(el.matches('[data-calendar-note-done]')){
+      const note=notesForDate(selectedDate).find(x=>x.id===el.dataset.calendarNoteDone);
+      if(note){
+        note.done=el.checked;
+        const todo=(state.days[selectedDate]?.todos||[]).find(x=>x.id===note.id);
+        if(todo)todo.done=el.checked;
+        save();renderCalendarNotes();renderTodos(day());
+      }
+    }
     else if(el.id==='vocabUrl'||el.id==='formulaUrl'){state.links[el.id==='vocabUrl'?'vocab':'formula']=el.value.trim();save();showToast('바로가기 주소를 저장했습니다.');}
   });
   document.addEventListener('input',e=>{
@@ -605,9 +643,20 @@
   document.addEventListener('click',e=>{
     const el=e.target.closest('button'); if(!el)return;
     if(el.dataset.open){let url=state.links[el.dataset.open]||'';if(el.dataset.open==='formula'){url='https://kimyunggan-ops.github.io/daily-routine-desk/herbal_formula_master.html?v=11';state.links.formula=url;save();$('#formulaUrl').value=url;}if(url){window.open(url,'_blank','noopener');}else{$('#settings').open=true;$('#formulaUrl').focus();showToast('먼저 바로가기 주소를 입력해 주세요.');}}
-    if(el.dataset.todoDelete){const d=day();d.todos=d.todos.filter(t=>t.id!==el.dataset.todoDelete);save();renderTodos(d);}
+    if(el.dataset.todoDelete){
+      const d=day(),id=el.dataset.todoDelete;
+      d.todos=d.todos.filter(t=>t.id!==id);
+      if(state.calendarNotes?.[selectedDate])state.calendarNotes[selectedDate]=state.calendarNotes[selectedDate].filter(x=>x.id!==id);
+      save();renderTodos(d);renderAchievements();
+    }
     if(el.dataset.somedayDelete){state.someday=state.someday.filter(t=>t.id!==el.dataset.somedayDelete);save();renderSomeday();}
-    if(el.dataset.calendarNoteDelete){const date=el.dataset.calendarNoteDate;state.calendarNotes[date]=notesForDate(date).filter(x=>x.id!==el.dataset.calendarNoteDelete);save();renderAchievements();}
+    if(el.dataset.calendarNoteDelete){
+      const date=el.dataset.calendarNoteDate,id=el.dataset.calendarNoteDelete;
+      state.calendarNotes[date]=notesForDate(date).filter(x=>x.id!==id);
+      if(state.days[date]?.todos)state.days[date].todos=state.days[date].todos.filter(x=>x.id!==id);
+      save();renderAchievements();
+      if(date===selectedDate)renderTodos(day());
+    }
   });
   $('#todoForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#todoInput');const text=input.value.trim();if(!text)return;day().todos.push({id:uid(),text,done:false});input.value='';save();renderTodos(day());input.focus();});
   $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
@@ -615,8 +664,11 @@
     e.preventDefault();
     const input=$('#calendarNoteInput'),text=input.value.trim();
     if(!text)return;
-    notesForDate(selectedDate).push({id:uid(),text,done:false});
-    save();renderAchievements();input.value='';input.focus();
+    const task={id:uid(),text,done:false};
+    notesForDate(selectedDate).push(task);
+    const selectedDay=day();
+    selectedDay.todos.push({...task,calendarNote:true});
+    save();renderAchievements();renderTodos(selectedDay);input.value='';input.focus();
   });
   const somedayList=$('#somedayList');
   let draggedSomedayItem=null;
