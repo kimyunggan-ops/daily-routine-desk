@@ -57,11 +57,14 @@
   .exercise-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:9px;background:#f6f8fb;border:1px solid #edf0f4;font-size:11px;color:#4d596c}
   .letter{width:19px;height:19px;border-radius:6px;display:inline-grid;place-items:center;background:#e8eef9;color:#355b9a;font-size:10px;font-weight:900}
   .sets{display:grid;gap:9px}
-  .set-row{border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:10px;align-items:center}
+  .set-row{border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:10px;align-items:center}
   .set-name{font-size:12px;font-weight:800;color:#42506a}
   .set-checks{display:flex;gap:clamp(7px,1.6vw,18px);flex-wrap:wrap}
   .exercise-check{display:flex;align-items:center;gap:5px;font-size:11px;color:#566174;white-space:nowrap}
   .code{justify-self:end;font:800 13px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;color:var(--green);background:var(--green-soft);padding:6px 8px;border-radius:8px;min-width:56px;text-align:center}
+  .code-input{display:block;width:100%;min-width:0;border:1px solid transparent;outline:none;cursor:text;transition:border-color .15s,box-shadow .15s}
+  .code-input:focus{border-color:#8bcbb0;box-shadow:0 0 0 3px #18865b18}
+  .code-input::placeholder{color:#90b8a5;opacity:1}
   .summaryline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
   .todo-input-row{display:flex;gap:8px;margin-bottom:13px}
   .field{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);outline:none}
@@ -154,7 +157,7 @@
     .achievement-insight{align-items:flex-start;flex-direction:column}
   }
   @media(max-width:900px){.layout{grid-template-columns:1fr}.shell{padding:20px 15px 36px}}
-  @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 54px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
+  @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 70px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
 
   @media(max-width:650px){
     .shell{padding:14px 11px 30px}
@@ -168,7 +171,7 @@
     #todayBtn{height:46px;padding:0 12px;white-space:nowrap}
     .panel{padding:15px 12px}
     .datebar{gap:7px}.date-title{width:100%}
-    .set-row{grid-template-columns:48px minmax(0,1fr) 46px;gap:4px;padding:9px 5px}
+    .set-row{grid-template-columns:48px minmax(0,1fr) 66px;gap:4px;padding:9px 5px}
     .exercise-check{font-size:11px}.exercise-check .check{width:18px;height:18px}
     .code{min-width:42px;font-size:10px;padding:5px 3px}
   }
@@ -273,6 +276,7 @@
             <span class="exercise-chip"><b class="letter">e</b> Inverted Row</span>
           </div>
           <div class="sets" id="sets"></div>
+          <div class="helper">각 세트 오른쪽 녹색 칸에 a–e 코드를 직접 입력해도 체크박스가 자동으로 반영됩니다. 예: abcde</div>
           <div class="summaryline"><span id="exerciseSummary">운동 0/15개 완료</span><button class="open-btn" id="copyCodes">세트 코드 복사</button></div>
         </div>
       </section>
@@ -505,7 +509,8 @@
   function day(){ if(!state.days[selectedDate]) state.days[selectedDate]=makeDay(); const d=state.days[selectedDate]; if(!d.study)d.study={vocab:false,formula:false}; if(!Array.isArray(d.workouts)||d.workouts.length!==3)d.workouts=[makeSet(),makeSet(),makeSet()]; d.workouts=d.workouts.map(s=>Array.isArray(s)?EXERCISES.map((_,i)=>!!s[i]):makeSet()); if(!Array.isArray(d.todos))d.todos=[]; if(typeof d.dailyMemo!=='string')d.dailyMemo=''; return d; }
   function esc(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function showToast(msg='저장했습니다.'){ const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1600); }
-  function codeFor(arr){return arr.map((v,i)=>v?LETTERS[i]:'').join('')||'—';}
+  function lettersFor(arr){return arr.map((v,i)=>v?LETTERS[i]:'').join('');}
+  function codeFor(arr){return lettersFor(arr)||'—';}
   function updateDateHeader(){
     const d=new Date(selectedDate+'T12:00:00');
     $('#dateTitle').textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
@@ -517,7 +522,7 @@
     const d=day(); updateDateHeader();
     document.querySelectorAll('[data-study]').forEach(el=>el.checked=!!d.study[el.dataset.study]);
     const sets=$('#sets');
-    sets.innerHTML=d.workouts.map((arr,si)=>`<div class="set-row"><div class="set-name">${si+1}세트</div><div class="set-checks">${EXERCISES.map((name,ei)=>`<label class="exercise-check" title="${esc(name)}"><input class="check" type="checkbox" data-set="${si}" data-exercise="${ei}" ${arr[ei]?'checked':''}><span>${LETTERS[ei]}</span></label>`).join('')}</div><div class="code" title="완료한 운동 조합">${codeFor(arr)}</div></div>`).join('');
+    sets.innerHTML=d.workouts.map((arr,si)=>`<div class="set-row"><div class="set-name">${si+1}세트</div><div class="set-checks">${EXERCISES.map((name,ei)=>`<label class="exercise-check" title="${esc(name)}"><input class="check" type="checkbox" data-set="${si}" data-exercise="${ei}" ${arr[ei]?'checked':''}><span>${LETTERS[ei]}</span></label>`).join('')}</div><input class="code code-input" type="text" data-set-code="${si}" value="${lettersFor(arr)}" placeholder="—" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${si+1}세트 운동 코드" title="a–e 코드를 입력하면 체크박스에 자동 반영됩니다"></div>`).join('');
     $('#dailyMemo').value=d.dailyMemo;
     $('#generalMemo').value=state.generalMemo;
     $('#vocabUrl').value=state.links.vocab||''; $('#formulaUrl').value=state.links.formula||'';
@@ -613,6 +618,25 @@
     else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}" data-someday-id="${esc(t.id)}"><span class="someday-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="끌어서 순서 변경">⠿</span><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text">${esc(t.text)}</span><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
   }
   function changeDay(offset){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+offset);selectedDate=localDateKey(d);render();}
+  $('#sets').addEventListener('input',e=>{
+    const input=e.target.closest('[data-set-code]');
+    if(!input)return;
+    const setIndex=Number(input.dataset.setCode);
+    if(!Number.isInteger(setIndex)||setIndex<0||setIndex>=3)return;
+    // Accept only a-e, lowercase them, remove duplicates, and keep canonical a-e order.
+    const typed=input.value.toLowerCase().replace(/[^a-e]/g,'');
+    const normalized=[...new Set(typed)].sort((a,b)=>LETTERS.indexOf(a)-LETTERS.indexOf(b)).join('');
+    if(input.value!==normalized)input.value=normalized;
+    const d=day();
+    d.workouts[setIndex]=LETTERS.map(letter=>normalized.includes(letter));
+    const row=input.closest('.set-row');
+    row.querySelectorAll('[data-exercise]').forEach(box=>{
+      box.checked=d.workouts[setIndex][Number(box.dataset.exercise)];
+    });
+    save();
+    updateProgress(d);
+    renderAchievements();
+  });
   document.addEventListener('change',e=>{
     const el=e.target; const d=day();
     if(el.matches('[data-study]')){d.study[el.dataset.study]=el.checked;save();updateProgress(d);}
