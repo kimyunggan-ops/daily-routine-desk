@@ -397,8 +397,9 @@
     if(!Array.isArray(state.calendarNotes[date]))state.calendarNotes[date]=[];
     return state.calendarNotes[date];
   }
-  function syncCalendarNotesToTodos(){
+  function syncCalendarAndTodos(){
     let changed=false;
+    // Calendar-created notes are also daily To-do items.
     for(const [date,items] of Object.entries(state.calendarNotes||{})){
       if(!Array.isArray(items)||!items.length)continue;
       let record=state.days[date];
@@ -413,6 +414,23 @@
           if(todo.text!==note.text){todo.text=note.text;changed=true;}
           if(!!todo.done!==!!note.done){todo.done=!!note.done;changed=true;}
           if(todo.calendarNote!==true){todo.calendarNote=true;changed=true;}
+        }
+      }
+    }
+    // Dashboard-created To-do items also appear on that date's calendar.
+    for(const [date,record] of Object.entries(state.days||{})){
+      if(!record||!Array.isArray(record.todos)||!record.todos.length)continue;
+      if(!state.calendarNotes||typeof state.calendarNotes!=='object')state.calendarNotes={};
+      if(!Array.isArray(state.calendarNotes[date])){state.calendarNotes[date]=[];changed=true;}
+      const notes=state.calendarNotes[date];
+      for(const todo of record.todos){
+        let note=notes.find(item=>item.id===todo.id);
+        if(!note){
+          notes.push({id:todo.id,text:todo.text,done:!!todo.done});
+          changed=true;
+        }else{
+          if(note.text!==todo.text){note.text=todo.text;changed=true;}
+          if(!!note.done!==!!todo.done){note.done=!!todo.done;changed=true;}
         }
       }
     }
@@ -518,7 +536,7 @@
   }
   function render(){
     achievementMonth = new Date(selectedDate + 'T12:00:00');
-    if(syncCalendarNotesToTodos()){pendingCalendarTodoSync=true;save();}
+    if(syncCalendarAndTodos()){pendingCalendarTodoSync=true;save();}
     const d=day(); updateDateHeader();
     document.querySelectorAll('[data-study]').forEach(el=>el.checked=!!d.study[el.dataset.study]);
     const sets=$('#sets');
@@ -682,7 +700,15 @@
       if(date===selectedDate)renderTodos(day());
     }
   });
-  $('#todoForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#todoInput');const text=input.value.trim();if(!text)return;day().todos.push({id:uid(),text,done:false});input.value='';save();renderTodos(day());input.focus();});
+  $('#todoForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const input=$('#todoInput'),text=input.value.trim();
+    if(!text)return;
+    const task={id:uid(),text,done:false};
+    day().todos.push(task);
+    notesForDate(selectedDate).push({id:task.id,text:task.text,done:false});
+    input.value='';save();renderTodos(day());renderAchievements();input.focus();
+  });
   $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
   $('#calendarNoteForm').addEventListener('submit',e=>{
     e.preventDefault();
