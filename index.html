@@ -288,6 +288,7 @@
         <textarea id="generalMemo" placeholder="정리할 내용, 아이디어, 나중에 참고할 메모..."></textarea>
         <div class="helper">이 메모는 날짜를 바꿔도 유지됩니다.</div>
       </section>
+<section class="panel dashboard-block" data-dashboard-block="personalHub"><h2>Personal Hub</h2><p>식단 · 건강 · 영어 단어 · 통합 통계</p><a href="./personal-hub.html" style="display:inline-block;padding:10px 16px;border-radius:10px;background:#e6f2eb;color:#235d42;text-decoration:none;font-weight:700">통합 관리 열기 →</a></section>
 </main>
 
   <details class="settings" id="settings">
@@ -314,7 +315,7 @@
   let pendingCalendarTodoSync = false;
   const EXERCISES = ['Push-ups','SLDL','Squat','Dips','Inverted Row'];
   const LETTERS = ['a','b','c','d','e'];
-  const DEFAULT_DASHBOARD_LAYOUT = ['routine','calendar','todo','someday','generalMemo'];
+  const DEFAULT_DASHBOARD_LAYOUT = ['routine','calendar','todo','someday','generalMemo','personalHub'];
   const DASHBOARD_BLOCK_IDS = new Set(DEFAULT_DASHBOARD_LAYOUT);
   function normalizeDashboardLayout(order){
     const supplied=Array.isArray(order)?order:[];
