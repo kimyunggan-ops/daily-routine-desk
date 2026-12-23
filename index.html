@@ -71,6 +71,11 @@
   .field:focus,textarea:focus{border-color:#86a9e9;box-shadow:0 0 0 3px #3977e815}
   .todo-list,.someday-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .todo-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #edf0f4;border-radius:10px;background:#fcfdff}
+  .todo-drag-handle{flex:0 0 auto;border:0;background:transparent;color:#98a2b3;font-size:19px;line-height:1;padding:3px 5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .todo-drag-handle:active{cursor:grabbing;color:#3977e8}
+  .todo-item.dragging{opacity:.42;background:#edf4ff;border-style:dashed}
+  .todo-item.drag-over{outline:2px solid #a8c5ec;outline-offset:1px}
+  @media(max-width:650px){.todo-drag-handle{font-size:22px;padding:5px 8px}}
   .todo-item .todo-text[data-todo-edit-trigger]{cursor:text;border-radius:5px;padding:3px 4px;margin:-3px -4px;transition:background .12s}
   .todo-item .todo-text[data-todo-edit-trigger]:hover{background:#eef4ff}
   .todo-inline-edit{flex:1;min-width:0;width:100%;padding:7px 9px;border:1px solid #86a9e9;border-radius:8px;font:inherit;color:var(--ink);outline:none;box-shadow:0 0 0 3px #3977e815}
@@ -617,7 +622,7 @@
   function renderTodos(d){
     const list=$('#todoList');
     if(!d.todos.length)list.innerHTML='<li class="empty">오늘 등록된 할 일이 없습니다.</li>';
-    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}" data-todo-id="${esc(t.id)}"><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-todo-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}" data-todo-id="${esc(t.id)}"><button type="button" class="todo-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="할 일 순서 변경">⠿</button><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-todo-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
     const done=d.todos.filter(t=>t.done).length; $('#todoSummary').textContent=`할 일 ${d.todos.length}개 · 완료 ${done}개`;
   }
   function beginTodoEdit(textNode){
@@ -807,6 +812,104 @@
     selectedDay.todos.unshift({...task,calendarNote:true});
     save();renderAchievements();renderTodos(selectedDay);input.value='';input.focus();
   });
+  const todoList=$('#todoList');
+  let draggedTodoItem=null;
+  let todoTouchTimer=null,todoTouchActive=false,todoTouchId=null,todoTouchPointer=null,todoTouchStartY=0;
+  function moveTodoItem(dragged,target,clientY){
+    if(!dragged||!target||dragged===target)return;
+    const rect=target.getBoundingClientRect();
+    if(clientY<rect.top+rect.height/2)todoList.insertBefore(dragged,target);
+    else todoList.insertBefore(dragged,target.nextSibling);
+  }
+  function commitTodoOrder(){
+    const d=day();
+    const byId=new Map(d.todos.map(item=>[item.id,item]));
+    const ordered=[...todoList.querySelectorAll('[data-todo-id]')]
+      .map(el=>byId.get(el.dataset.todoId)).filter(Boolean);
+    if(ordered.length===d.todos.length){
+      d.todos=ordered;
+      // Keep matching monthly calendar notes in the same visible order.
+      const orderById=new Map(ordered.map((item,index)=>[item.id,index]));
+      const notes=notesForDate(selectedDate);
+      notes.sort((a,b)=>(orderById.get(a.id)??Number.MAX_SAFE_INTEGER)-(orderById.get(b.id)??Number.MAX_SAFE_INTEGER));
+      save();
+      renderTodos(d);
+      renderAchievements();
+      showToast('업무 To-do 순서를 저장했습니다.');
+    }else{
+      renderTodos(d);
+    }
+    todoList.querySelectorAll('.dragging,.drag-over').forEach(el=>el.classList.remove('dragging','drag-over'));
+  }
+  todoList.addEventListener('dragstart',e=>{
+    const handle=e.target.closest('.todo-drag-handle');
+    if(!handle)return;
+    draggedTodoItem=handle.closest('[data-todo-id]');
+    if(!draggedTodoItem)return;
+    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/plain',draggedTodoItem.dataset.todoId);
+    draggedTodoItem.classList.add('dragging');
+  });
+  todoList.addEventListener('dragover',e=>{
+    if(!draggedTodoItem)return;
+    const target=e.target.closest('[data-todo-id]');
+    if(!target||target===draggedTodoItem)return;
+    e.preventDefault();
+    todoList.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+    target.classList.add('drag-over');
+    moveTodoItem(draggedTodoItem,target,e.clientY);
+  });
+  todoList.addEventListener('drop',e=>{
+    if(!draggedTodoItem)return;
+    e.preventDefault();
+    draggedTodoItem.classList.remove('dragging');
+    draggedTodoItem=null;
+    commitTodoOrder();
+  });
+  todoList.addEventListener('dragend',()=>{
+    if(draggedTodoItem){
+      draggedTodoItem.classList.remove('dragging');
+      draggedTodoItem=null;
+      commitTodoOrder();
+    }
+  });
+  todoList.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('.todo-drag-handle');
+    if(!handle||e.pointerType==='mouse')return;
+    const item=handle.closest('[data-todo-id]');
+    if(!item)return;
+    todoTouchId=item.dataset.todoId;
+    todoTouchPointer=e.pointerId;
+    todoTouchStartY=e.clientY;
+    todoTouchActive=false;
+    todoTouchTimer=setTimeout(()=>{
+      todoTouchActive=true;
+      item.classList.add('dragging');
+      try{handle.setPointerCapture(e.pointerId);}catch(err){}
+      showToast('끌어서 업무 순서를 변경하세요.');
+    },220);
+  });
+  todoList.addEventListener('pointermove',e=>{
+    if(todoTouchPointer!==e.pointerId)return;
+    if(!todoTouchActive){
+      if(Math.abs(e.clientY-todoTouchStartY)>9){
+        clearTimeout(todoTouchTimer);todoTouchTimer=null;todoTouchPointer=null;todoTouchId=null;
+      }
+      return;
+    }
+    e.preventDefault();
+    const dragged=todoList.querySelector('[data-todo-id="'+todoTouchId+'"]');
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-todo-id]');
+    if(target&&dragged&&target!==dragged)moveTodoItem(dragged,target,e.clientY);
+  });
+  function finishTodoTouchSort(e){
+    if(todoTouchPointer!==e.pointerId)return;
+    clearTimeout(todoTouchTimer);todoTouchTimer=null;
+    if(todoTouchActive)commitTodoOrder();
+    todoTouchActive=false;todoTouchPointer=null;todoTouchId=null;
+  }
+  todoList.addEventListener('pointerup',finishTodoTouchSort);
+  todoList.addEventListener('pointercancel',finishTodoTouchSort);
   const somedayList=$('#somedayList');
   somedayList.addEventListener('click',e=>{
     const textNode=e.target instanceof Element ? e.target.closest('[data-someday-edit-trigger]') : null;
