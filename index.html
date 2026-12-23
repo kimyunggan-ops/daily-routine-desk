@@ -99,72 +99,67 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);background:#1f2937;color:white;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 6px 22px #0002;z-index:20}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* Integrated calendar + monthly achievement popover */
-  .date-picker-wrap{position:relative;min-width:0;width:100%}
-  .date-picker-trigger{width:100%;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer}
-  .calendar-icon{width:20px;height:20px;flex:0 0 auto;opacity:.8}
-  .date-picker-trigger:focus-visible{outline:3px solid #3977e855;outline-offset:2px}
-  .date-picker-popover{position:absolute;z-index:50;top:calc(100% + 8px);left:0;width:min(420px,calc(100vw - 30px));max-height:min(78vh,690px);overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#fff;border:1px solid #e0e6ef;border-radius:15px;box-shadow:0 16px 42px rgba(22,38,62,.18)}
-  .date-picker-popover[hidden]{display:none!important}
-  .date-picker-popover-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-  .date-picker-popover-head>strong{font-size:15px;font-weight:800;color:#26364d}
-  .achievement-month-nav{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-  .achievement-month-nav button{width:32px;height:32px;padding:0;border-radius:9px;font-size:17px}
-  .achievement-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 11px}
-  .achievement-stat{min-width:0;padding:8px 7px;border:1px solid #e9eef5;border-radius:10px;background:#f9fbfe}
-  .achievement-stat-label{font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap}
-  .achievement-stat-value{margin-top:3px;font-size:18px;line-height:1.1;font-weight:850;letter-spacing:-.04em;color:#233d62}
-  .achievement-stat-unit{font-size:10px;font-weight:650;letter-spacing:0;color:#687386}
-  .achievement-stat-detail{margin-top:3px;font-size:9px;color:#8792a2;line-height:1.25}
-  .achievement-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-  .achievement-weekday{text-align:center;padding:5px 0;font-size:11px;font-weight:800;color:#8b95a4}
-  .achievement-weekday:first-child{color:#c36b6b}
-  .achievement-day,.achievement-blank{min-width:0;aspect-ratio:1/1;border-radius:9px}
-  .achievement-day{position:relative;border:1px solid transparent;background:#f4f6f9;color:#48566b;font-weight:750;font-size:13px;transition:transform .12s,border-color .12s;display:grid;place-items:center}
-  .achievement-day:not(:disabled):hover{transform:translateY(-1px);border-color:#9cb9dc}
-  .achievement-day.level-1{background:#e6f2fc;color:#42688f}
-  .achievement-day.level-2{background:#c8e3f8;color:#315f89}
-  .achievement-day.level-3{background:#8fc8ed;color:#174e78}
-  .achievement-day.level-4{background:#3977e8;color:#fff}
-  .achievement-day.selected{outline:2px solid #172033;outline-offset:1px}
-  .achievement-legend{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:8px;color:#8792a2;font-size:9px}
-  .achievement-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
-  .achievement-insight{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border-radius:9px;background:#f2f7fd;color:#395879;font-size:10px}
-  .achievement-insight strong{font-size:11px;color:#244b75}
-  .date-picker-footnote{margin-top:8px;font-size:9px;line-height:1.4;color:#8792a2}
-
-  .achievement-day.has-calendar-notes::after{content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;background:#d18a28;box-shadow:0 0 0 1px #fff}
-  .calendar-note-editor{margin-top:12px;padding-top:11px;border-top:1px solid #edf0f4}
-  .calendar-note-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
-  .calendar-note-head strong{font-size:12px;color:#344054}
-  .calendar-note-head span{font-size:10px;color:#8993a3}
-  .calendar-note-form{display:flex;gap:7px}
-  .calendar-note-form .field{padding:8px 10px;font-size:12px}
-  .calendar-note-form .btn{padding:7px 11px;font-size:12px;white-space:nowrap}
-  .calendar-note-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
-  .calendar-note-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid #edf0f4;border-radius:8px;background:#fcfdff}
-  .calendar-note-item input{width:15px;height:15px;accent-color:var(--green);flex:0 0 auto}
-  .calendar-note-text{flex:1;min-width:0;font-size:11px;color:#475467;overflow-wrap:anywhere}
-  .calendar-note-item.done .calendar-note-text{text-decoration:line-through;color:#9aa3b2}
-  .calendar-note-delete{border:0;background:transparent;color:#9aa3b2;font-size:16px;padding:0 3px;line-height:1}
-  .calendar-note-delete:hover{color:var(--rose)}
-  .calendar-note-empty{padding:8px 4px;text-align:center;font-size:10px;color:#a0a8b5}
-  .someday-item{position:relative}
-  .someday-drag-handle{flex:0 0 auto;border:0;background:transparent;color:#98a2b3;font-size:20px;line-height:1;padding:3px 5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-  .someday-drag-handle:active{cursor:grabbing;color:#3977e8}
-  .someday-item.dragging{opacity:.42;background:#edf4ff;border-style:dashed}
-  .someday-item.drag-over{outline:2px solid #a8c5ec;outline-offset:1px}
-  @media(max-width:650px){.calendar-note-form .field{font-size:16px}.calendar-note-item{padding:9px 8px}.someday-drag-handle{font-size:23px;padding:5px 8px}}
-
+  /* Always-visible calendar and movable dashboard blocks */
+  .layout.dashboard-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  .dashboard-block{min-width:0;position:relative}
+  .panel-head-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .block-drag-handle{width:30px;height:30px;padding:0;border:1px solid #e8edf4;border-radius:8px;background:#f8fafc;color:#98a2b3;font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .block-drag-handle:hover{background:#eef4ff;color:#426da8;border-color:#cbdcf2}
+  .dashboard-block.is-dragging{opacity:.46;outline:2px dashed #8db4e5;outline-offset:3px}
+  .dashboard-block.is-drop-target{outline:2px solid #a8c5ec;outline-offset:2px}
+  .dashboard-layout-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:0 2px;color:var(--muted);font-size:11px}
+  .dashboard-layout-tools button{border:0;background:transparent;color:#5476a6;font-size:11px;font-weight:700;cursor:pointer;padding:4px 6px}
+  .calendar-panel .achievement-month-nav{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+  .calendar-panel .achievement-month-nav strong{font-size:15px;min-width:106px;text-align:center;letter-spacing:-.02em;color:#26364d}
+  .calendar-panel .achievement-month-nav button{width:32px;height:32px;padding:0;border-radius:9px;font-size:17px}
+  .calendar-panel .achievement-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0 0 14px}
+  .calendar-panel .achievement-stat{min-width:0;padding:9px 8px;border:1px solid #e9eef5;border-radius:10px;background:#f9fbfe}
+  .calendar-panel .achievement-stat-label{font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .calendar-panel .achievement-stat-value{margin-top:4px;font-size:20px;line-height:1.1;font-weight:850;letter-spacing:-.04em;color:#233d62}
+  .calendar-panel .achievement-stat-unit{font-size:10px;font-weight:650;letter-spacing:0;color:#687386}
+  .calendar-panel .achievement-stat-detail{margin-top:4px;font-size:9px;color:#8792a2;line-height:1.25}
+  .calendar-panel .achievement-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .calendar-panel .achievement-weekday{text-align:center;padding:5px 0;font-size:11px;font-weight:800;color:#8b95a4}
+  .calendar-panel .achievement-weekday:first-child{color:#c36b6b}
+  .calendar-panel .achievement-day,.calendar-panel .achievement-blank{min-width:0;min-height:42px;aspect-ratio:1.25/1;border-radius:9px}
+  .calendar-panel .achievement-day{position:relative;border:1px solid transparent;background:#f4f6f9;color:#48566b;font-weight:750;font-size:13px;transition:transform .12s,border-color .12s;display:grid;place-items:center}
+  .calendar-panel .achievement-day:not(:disabled):hover{transform:translateY(-1px);border-color:#9cb9dc}
+  .calendar-panel .achievement-day.level-1{background:#e6f2fc;color:#42688f}
+  .calendar-panel .achievement-day.level-2{background:#c8e3f8;color:#315f89}
+  .calendar-panel .achievement-day.level-3{background:#8fc8ed;color:#174e78}
+  .calendar-panel .achievement-day.level-4{background:#3977e8;color:#fff}
+  .calendar-panel .achievement-day.selected{outline:2px solid #172033;outline-offset:1px}
+  .calendar-panel .achievement-day.has-calendar-notes::after{content:"";position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;background:#d18a28;box-shadow:0 0 0 1px #fff}
+  .calendar-panel .achievement-legend{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:8px;color:#8792a2;font-size:9px}
+  .calendar-panel .achievement-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+  .calendar-panel .achievement-insight{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;padding:9px 10px;border-radius:9px;background:#f2f7fd;color:#395879;font-size:10px}
+  .calendar-panel .achievement-insight strong{font-size:11px;color:#244b75}
+  .calendar-panel .calendar-note-editor{margin-top:13px;padding-top:12px;border-top:1px solid #edf0f4}
+  .calendar-panel .calendar-note-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .calendar-panel .calendar-note-head strong{font-size:12px;color:#344054}
+  .calendar-panel .calendar-note-head span{font-size:10px;color:#8993a3}
+  .calendar-panel .calendar-note-form{display:flex;gap:7px}
+  .calendar-panel .calendar-note-form .field{padding:8px 10px;font-size:12px}
+  .calendar-panel .calendar-note-form .btn{padding:7px 11px;font-size:12px;white-space:nowrap}
+  .calendar-panel .calendar-note-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+  .calendar-panel .calendar-note-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid #edf0f4;border-radius:8px;background:#fcfdff}
+  .calendar-panel .calendar-note-item input{width:15px;height:15px;accent-color:var(--green);flex:0 0 auto}
+  .calendar-panel .calendar-note-text{flex:1;min-width:0;font-size:11px;color:#475467;overflow-wrap:anywhere}
+  .calendar-panel .calendar-note-item.done .calendar-note-text{text-decoration:line-through;color:#9aa3b2}
+  .calendar-panel .calendar-note-delete{border:0;background:transparent;color:#9aa3b2;font-size:16px;padding:0 3px;line-height:1}
+  .calendar-panel .calendar-note-empty{padding:8px 4px;text-align:center;font-size:10px;color:#a0a8b5}
+  @media(max-width:900px){.layout.dashboard-layout{grid-template-columns:1fr}}
   @media(max-width:650px){
-    .date-picker-popover{width:min(420px,calc(100vw - 22px));max-height:76vh;padding:12px}
-    .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
-    .achievement-stat{padding:7px 9px}
-    .achievement-stat-value{font-size:17px}
-    .achievement-calendar{gap:3px}
-    .achievement-day,.achievement-blank{border-radius:8px}
-    .achievement-day{font-size:12px}
-    .achievement-insight{align-items:flex-start;flex-direction:column}
+    .dashboard-layout-tools{font-size:10px}
+    .calendar-panel .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:11px}
+    .calendar-panel .achievement-stat{padding:9px 10px}
+    .calendar-panel .achievement-stat-value{font-size:19px}
+    .calendar-panel .achievement-calendar{gap:4px}
+    .calendar-panel .achievement-day,.calendar-panel .achievement-blank{min-height:39px;aspect-ratio:1.1/1;border-radius:8px}
+    .calendar-panel .achievement-day{font-size:12px}
+    .calendar-panel .calendar-note-form .field{font-size:16px}
+    .calendar-panel .calendar-note-item{padding:9px 8px}
+    .block-drag-handle{width:34px;height:34px;font-size:22px}
   }
   @media(max-width:900px){.layout{grid-template-columns:1fr}.shell{padding:20px 15px 36px}}
   @media(max-width:560px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.study-grid{grid-template-columns:1fr}.set-row{grid-template-columns:58px minmax(0,1fr) 70px;padding:9px 7px;gap:6px}.exercise-check{font-size:10px;gap:3px}.exercise-check .check{width:16px;height:16px}.code{font-size:11px;min-width:48px;padding:5px 4px}.settings-grid{grid-template-columns:1fr}.progress-card{padding:16px}.date-title{font-size:18px}}
@@ -177,7 +172,6 @@
     .date-title{font-size:21px;line-height:1.25;margin:0;min-width:0}
     .date-controls{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;width:100%}
     #prevDay,#nextDay{width:44px;height:46px;padding:0;display:grid;place-items:center;font-size:20px;border-radius:12px;flex:0 0 44px}
-    #datePickerButton{width:100%;height:46px;min-width:0;padding:7px 10px;font-size:14px}
     #todayBtn{height:46px;padding:0 12px;white-space:nowrap}
     .panel{padding:15px 12px}
     .datebar{gap:7px}.date-title{width:100%}
@@ -218,38 +212,7 @@
       <button class="btn" id="prevDay" aria-label="이전 날짜">←</button>
       <div class="date-title" id="dateTitle"></div>
     </div>
-    <div class="date-controls">
-      <div class="date-picker-wrap" id="datePickerWrap">
-        <button class="date-input date-picker-trigger" type="button" id="datePickerButton" aria-label="날짜 및 월간 성취 선택" aria-expanded="false" aria-controls="datePickerPopover">
-          <span id="datePickerLabel"></span>
-          <svg class="calendar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v4M16.5 3.5v4M4 9h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        </button>
-        <div class="date-picker-popover" id="datePickerPopover" hidden>
-          <div class="date-picker-popover-head">
-            <strong id="achievementMonthTitle"></strong>
-            <div class="achievement-month-nav">
-              <button class="btn" id="achievementPrev" type="button" aria-label="이전 달">‹</button>
-              <button class="btn" id="achievementNext" type="button" aria-label="다음 달">›</button>
-            </div>
-          </div>
-          <div class="achievement-stats" id="achievementStats"></div>
-          <div class="achievement-calendar" id="achievementCalendar"></div>
-          <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
-          <div class="achievement-insight" id="achievementInsight"></div>
-          <section class="calendar-note-editor" aria-label="날짜별 업무 메모">
-            <div class="calendar-note-head"><strong id="calendarNoteDate"></strong><span id="calendarNoteCount"></span></div>
-            <form class="calendar-note-form" id="calendarNoteForm">
-              <input class="field" id="calendarNoteInput" maxlength="160" placeholder="이 날짜에 기억할 업무 입력..." autocomplete="off">
-              <button class="btn primary" type="submit">추가</button>
-            </form>
-            <ul class="calendar-note-list" id="calendarNoteList"></ul>
-          </section>
-          <div class="date-picker-footnote">업무상 일정과 메모만 기록하는 달력입니다. 개인 일정은 이곳에 저장하지 않습니다.</div>
-        </div>
-      </div>
-      <button class="btn" id="todayBtn">오늘</button>
-      <button class="btn" id="nextDay" aria-label="다음 날짜">→</button>
-    </div>
+    <div class="date-controls"><button class="btn" id="todayBtn">오늘</button><button class="btn" id="nextDay" aria-label="다음 날짜">→</button></div>
   </section>
 
   <section class="progress-card">
@@ -261,9 +224,9 @@
     <div class="progress-number" id="progressNumber">0%</div>
   </section>
 
-  <main class="layout">
-    <div class="stack">
-      <section class="panel">
+<div class="dashboard-layout-tools"><span>각 블록 오른쪽 위 ⠿ 손잡이를 끌어 원하는 위치로 배치할 수 있습니다.</span><button type="button" id="resetDashboardLayout">기본 배치로</button></div>
+<main class="layout dashboard-layout" id="dashboardLayout">
+<section class="panel dashboard-block" data-dashboard-block="routine">
         <div class="panel-head"><div><h2>매일 하는 루틴</h2><div class="panel-desc">학습을 마치면 체크하고, 운동은 각 세트에서 실제로 수행한 종목만 선택하세요.</div></div><span class="tag">DAILY</span></div>
         <div class="study-grid">
           <div class="study-card">
@@ -290,35 +253,42 @@
           <div class="summaryline"><span id="exerciseSummary">운동 0/15개 완료</span><button class="open-btn" id="copyCodes">세트 코드 복사</button></div>
         </div>
       </section>
-
-      <section class="panel">
-        <div class="panel-head"><div><h2>오늘 기억할 것</h2><div class="panel-desc">당일에 잊지 말아야 할 내용이나 짧은 메모를 적어두세요.</div></div><span class="tag">TODAY NOTE</span></div>
-        <textarea id="dailyMemo" placeholder="오늘 기억할 내용, 전화할 곳, 진료 중 확인할 사항 등..."></textarea>
-        <div class="helper">날짜별로 자동 저장됩니다. 날짜를 바꾸면 해당 날짜의 메모가 표시됩니다.</div>
-      </section>
-    </div>
-
-    <div class="stack">
-      <section class="panel">
+<section class="panel dashboard-block calendar-panel" data-dashboard-block="calendar">
+  <div class="panel-head"><div><h2>월간 달력</h2><div class="panel-desc">운동·학습 성취와 날짜별 업무 메모를 한눈에 확인합니다. 날짜를 선택하면 해당 날짜의 일일 기록과 To-do가 열립니다.</div></div>
+    <div class="achievement-month-nav"><button class="btn" id="achievementPrev" type="button" aria-label="이전 달">‹</button><strong id="achievementMonthTitle"></strong><button class="btn" id="achievementNext" type="button" aria-label="다음 달">›</button></div>
+  </div>
+  <div class="achievement-stats" id="achievementStats"></div><div class="achievement-calendar" id="achievementCalendar"></div>
+  <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
+  <div class="achievement-insight" id="achievementInsight"></div>
+  <section class="calendar-note-editor" aria-label="날짜별 업무 메모">
+    <div class="calendar-note-head"><strong id="calendarNoteDate"></strong><span id="calendarNoteCount"></span></div>
+    <form class="calendar-note-form" id="calendarNoteForm"><input class="field" id="calendarNoteInput" maxlength="160" placeholder="이 날짜에 기억할 업무 입력..." autocomplete="off"><button class="btn primary" type="submit">추가</button></form>
+    <ul class="calendar-note-list" id="calendarNoteList"></ul>
+  </section>
+  <div class="helper">업무상 일정과 메모만 기록하는 달력입니다. 개인 일정은 여기에 저장하지 않습니다.</div>
+</section>
+<section class="panel dashboard-block" data-dashboard-block="todo">
         <div class="panel-head"><div><h2>업무 To-do List</h2><div class="panel-desc">오늘 처리할 일만 적어두고, 끝나면 체크하세요.</div></div><span class="tag">TODAY TASKS</span></div>
         <form class="todo-input-row" id="todoForm"><input class="field" id="todoInput" placeholder="새로운 할 일 입력..." autocomplete="off"><button class="btn primary" type="submit">추가</button></form>
         <ul class="todo-list" id="todoList"></ul>
         <div class="summaryline"><span id="todoSummary">할 일 0개</span><button class="open-btn" id="clearDone">완료 항목 정리</button></div>
       </section>
-
-      <section class="panel">
+<section class="panel dashboard-block" data-dashboard-block="someday">
         <div class="panel-head"><div><h2>언젠가 할 일</h2><div class="panel-desc">오늘 당장 할 일은 아니지만, 잊어버리면 안 되는 항목입니다.</div></div><span class="tag" style="background:var(--amber-soft);color:var(--amber)">SOMEDAY</span></div>
         <form class="someday-add" id="somedayForm"><input class="field" id="somedayInput" placeholder="나중에 할 일 추가..." autocomplete="off"><button class="btn" type="submit">추가</button></form>
         <ul class="someday-list" id="somedayList"></ul>
       </section>
-
-      <section class="panel">
+<section class="panel dashboard-block" data-dashboard-block="dailyMemo">
+        <div class="panel-head"><div><h2>오늘 기억할 것</h2><div class="panel-desc">당일에 잊지 말아야 할 내용이나 짧은 메모를 적어두세요.</div></div><span class="tag">TODAY NOTE</span></div>
+        <textarea id="dailyMemo" placeholder="오늘 기억할 내용, 전화할 곳, 진료 중 확인할 사항 등..."></textarea>
+        <div class="helper">날짜별로 자동 저장됩니다. 날짜를 바꾸면 해당 날짜의 메모가 표시됩니다.</div>
+      </section>
+<section class="panel dashboard-block" data-dashboard-block="generalMemo">
         <div class="panel-head"><div><h2>상시 메모 / 아이디어</h2><div class="panel-desc">날짜와 관계없이 계속 보관할 내용입니다.</div></div><span class="tag">NOTES</span></div>
         <textarea id="generalMemo" placeholder="정리할 내용, 아이디어, 나중에 참고할 메모..."></textarea>
         <div class="helper">이 메모는 날짜를 바꿔도 유지됩니다.</div>
       </section>
-    </div>
-  </main>
+</main>n>
 
   <details class="settings" id="settings">
     <summary>학습 바로가기 설정</summary>
@@ -344,6 +314,13 @@
   let pendingCalendarTodoSync = false;
   const EXERCISES = ['Push-ups','SLDL','Squat','Dips','Inverted Row'];
   const LETTERS = ['a','b','c','d','e'];
+  const DEFAULT_DASHBOARD_LAYOUT = ['routine','calendar','todo','someday','dailyMemo','generalMemo'];
+  const DASHBOARD_BLOCK_IDS = new Set(DEFAULT_DASHBOARD_LAYOUT);
+  function normalizeDashboardLayout(order){
+    const supplied=Array.isArray(order)?order:[];
+    const unique=supplied.filter((id,index)=>DASHBOARD_BLOCK_IDS.has(id)&&supplied.indexOf(id)===index);
+    return [...unique,...DEFAULT_DASHBOARD_LAYOUT.filter(id=>!unique.includes(id))];
+  }
   const DEFAULT_VOCAB = 'https://learn.dict.naver.com/wordbook/enkodict/#/my/cards?wbId=661485ff9d6c47679e1c921dbc886dcf&qt=0&st=0&name=Difficult%20words&tab=list&page=1';
   const $ = (s) => document.querySelector(s);
   const makeSet = () => [false,false,false,false,false];
@@ -358,10 +335,10 @@
   function loadState(){
     try {
       const raw=localStorage.getItem(KEY);
-      if(!raw) return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:'',calendarNotes:{}};
+      if(!raw) return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:'',calendarNotes:{},dashboardLayout:[...DEFAULT_DASHBOARD_LAYOUT]};
       const parsed=JSON.parse(raw);
-      return {links:{vocab:DEFAULT_VOCAB,formula:'',...(parsed.links||{})},days:parsed.days||{},someday:Array.isArray(parsed.someday)?parsed.someday:[],generalMemo:parsed.generalMemo||'',calendarNotes:parsed.calendarNotes&&typeof parsed.calendarNotes==='object'?parsed.calendarNotes:{}};
-    } catch(e) { return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:'',calendarNotes:{}}; }
+      return {links:{vocab:DEFAULT_VOCAB,formula:'',...(parsed.links||{})},days:parsed.days||{},someday:Array.isArray(parsed.someday)?parsed.someday:[],generalMemo:parsed.generalMemo||'',calendarNotes:parsed.calendarNotes&&typeof parsed.calendarNotes==='object'?parsed.calendarNotes:{},dashboardLayout:normalizeDashboardLayout(parsed.dashboardLayout)};
+    } catch(e) { return {links:{vocab:DEFAULT_VOCAB,formula:''},days:{},someday:[],generalMemo:'',calendarNotes:{},dashboardLayout:[...DEFAULT_DASHBOARD_LAYOUT]}; }
   }
   function save(){
     try { localStorage.setItem(KEY,JSON.stringify(state)); }
@@ -459,17 +436,19 @@
         days:remote.data.days||{},
         someday:Array.isArray(remote.data.someday)?remote.data.someday:[],
         generalMemo:remote.data.generalMemo||'',
-        calendarNotes:remote.data.calendarNotes&&typeof remote.data.calendarNotes==='object'?remote.data.calendarNotes:{}
+        calendarNotes:remote.data.calendarNotes&&typeof remote.data.calendarNotes==='object'?remote.data.calendarNotes:{},
+        dashboardLayout:normalizeDashboardLayout(remote.data.dashboardLayout)
       };
       const localRaw = localStorage.getItem(KEY);
-      const localHasContent = !!(state.generalMemo.trim() || state.someday.length || Object.values(state.calendarNotes||{}).some(items=>Array.isArray(items)&&items.length) || Object.values(state.days||{}).some(d =>
+      const localHasContent = !!(JSON.stringify(state.dashboardLayout)!==JSON.stringify(DEFAULT_DASHBOARD_LAYOUT) || state.generalMemo.trim() || state.someday.length || Object.values(state.calendarNotes||{}).some(items=>Array.isArray(items)&&items.length) || Object.values(state.days||{}).some(d =>
         !!(d.dailyMemo || (d.study && (d.study.vocab || d.study.formula)) || (Array.isArray(d.workouts) && d.workouts.some(set => Array.isArray(set) && set.some(Boolean))) || (Array.isArray(d.todos) && d.todos.length))
       ));
       if (localHasContent && localRaw && JSON.stringify(state) !== JSON.stringify(remoteState)) {
         if (!backupLocalBeforeCloud()) return;
         const useLocal = window.confirm(`이 기기에도 기존 기록이 있습니다.\n\n확인을 누르면 이 기기의 기록을 클라우드 기록에 병합합니다(같은 날짜의 충돌 항목은 이 기기 기록 우선).\n취소를 누르면 클라우드 기록으로 이 기기를 맞춥니다.\n\n기존 기록은 자동 백업해 두었습니다.`);
         if (useLocal) {
-          const merged = {...remoteState, links:{...remoteState.links,...state.links}, days:{...remoteState.days,...state.days}, someday:[...remoteState.someday], generalMemo:state.generalMemo || remoteState.generalMemo, calendarNotes:mergeCalendarNoteMaps(remoteState.calendarNotes,state.calendarNotes)};
+          const localLayoutIsCustom=JSON.stringify(state.dashboardLayout)!==JSON.stringify(DEFAULT_DASHBOARD_LAYOUT);
+          const merged = {...remoteState, links:{...remoteState.links,...state.links}, days:{...remoteState.days,...state.days}, someday:[...remoteState.someday], generalMemo:state.generalMemo || remoteState.generalMemo, calendarNotes:mergeCalendarNoteMaps(remoteState.calendarNotes,state.calendarNotes), dashboardLayout:normalizeDashboardLayout(localLayoutIsCustom?state.dashboardLayout:remoteState.dashboardLayout)};
           const known = new Set(merged.someday.map(x=>x.id));
           for (const item of state.someday) if (!known.has(item.id)) merged.someday.push(item);
           state = merged;
@@ -507,7 +486,8 @@
           days:payload.new.data.days||{},
           someday:Array.isArray(payload.new.data.someday)?payload.new.data.someday:[],
           generalMemo:payload.new.data.generalMemo||'',
-          calendarNotes:payload.new.data.calendarNotes&&typeof payload.new.data.calendarNotes==='object'?payload.new.data.calendarNotes:{}
+          calendarNotes:payload.new.data.calendarNotes&&typeof payload.new.data.calendarNotes==='object'?payload.new.data.calendarNotes:{},
+          dashboardLayout:normalizeDashboardLayout(payload.new.data.dashboardLayout)
         };
         localStorage.setItem(KEY,JSON.stringify(state));
         applyingRemote = false;
@@ -542,7 +522,6 @@
   function updateDateHeader(){
     const d=new Date(selectedDate+'T12:00:00');
     $('#dateTitle').textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
-    $('#datePickerLabel').textContent=selectedDate;
   }
   function render(){
     achievementMonth = new Date(selectedDate + 'T12:00:00');
@@ -554,6 +533,7 @@
     $('#dailyMemo').value=d.dailyMemo;
     $('#generalMemo').value=state.generalMemo;
     $('#vocabUrl').value=state.links.vocab||''; $('#formulaUrl').value=state.links.formula||'';
+    applyDashboardLayout();
     renderTodos(d); renderSomeday(); updateProgress(d); renderAchievements();
   }
   function updateProgress(d){
@@ -919,33 +899,96 @@
   somedayList.addEventListener('pointerup',finishTouchSort);
   somedayList.addEventListener('pointercancel',finishTouchSort);
 
+  function applyDashboardLayout(){
+    const layout=$('#dashboardLayout');
+    state.dashboardLayout=normalizeDashboardLayout(state.dashboardLayout);
+    const map=new Map([...layout.querySelectorAll(':scope > [data-dashboard-block]')].map(el=>[el.dataset.dashboardBlock,el]));
+    state.dashboardLayout.forEach(id=>{if(map.has(id))layout.appendChild(map.get(id));});
+  }
+  function saveDashboardLayout(){
+    const order=[...dashboardLayout.querySelectorAll(':scope > [data-dashboard-block]')].map(el=>el.dataset.dashboardBlock);
+    state.dashboardLayout=normalizeDashboardLayout(order);save();showToast('대시보드 배치를 저장했습니다.');
+  }
+  function moveDashboardBlock(dragged,target,y){
+    if(!dragged||!target||dragged===target)return;
+    const rect=target.getBoundingClientRect();
+    dashboardLayout.insertBefore(dragged,y<rect.top+rect.height/2?target:target.nextSibling);
+    dashboardLayout.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
+    target.classList.add('is-drop-target');
+  }
+  const dashboardLayout=$('#dashboardLayout');
+  dashboardLayout.querySelectorAll('[data-dashboard-block]').forEach(block=>{
+    const head=block.querySelector('.panel-head');if(!head)return;
+    const tools=document.createElement('div');tools.className='panel-head-tools';
+    while(head.children.length>1)tools.appendChild(head.children[1]);
+    const handle=document.createElement('button');handle.type='button';handle.className='block-drag-handle';
+    handle.textContent='⠿';handle.draggable=true;handle.dataset.dashboardDragHandle='true';
+    handle.setAttribute('aria-label','대시보드 블록 이동');handle.title='끌어서 블록 위치 변경';
+    tools.appendChild(handle);head.appendChild(tools);
+  });
+  let draggedDashboardBlock=null;
+  dashboardLayout.addEventListener('dragstart',e=>{
+    const handle=e.target.closest('[data-dashboard-drag-handle]');if(!handle)return;
+    draggedDashboardBlock=handle.closest('[data-dashboard-block]');if(!draggedDashboardBlock)return;
+    e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedDashboardBlock.dataset.dashboardBlock);
+    draggedDashboardBlock.classList.add('is-dragging');
+  });
+  dashboardLayout.addEventListener('dragover',e=>{
+    if(!draggedDashboardBlock)return;
+    const target=e.target.closest('[data-dashboard-block]');if(!target||target===draggedDashboardBlock)return;
+    e.preventDefault();moveDashboardBlock(draggedDashboardBlock,target,e.clientY);
+  });
+  dashboardLayout.addEventListener('drop',e=>{
+    if(!draggedDashboardBlock)return;
+    e.preventDefault();draggedDashboardBlock.classList.remove('is-dragging');draggedDashboardBlock=null;
+    dashboardLayout.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));saveDashboardLayout();
+  });
+  dashboardLayout.addEventListener('dragend',()=>{
+    if(!draggedDashboardBlock)return;
+    draggedDashboardBlock.classList.remove('is-dragging');draggedDashboardBlock=null;
+    dashboardLayout.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));saveDashboardLayout();
+  });
+  let blockTouchTimer=null,blockTouchActive=false,blockTouchPointer=null,blockTouchStartY=0,blockTouchId=null;
+  dashboardLayout.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('[data-dashboard-drag-handle]');if(!handle||e.pointerType==='mouse')return;
+    const block=handle.closest('[data-dashboard-block]');if(!block)return;
+    blockTouchId=block.dataset.dashboardBlock;blockTouchPointer=e.pointerId;blockTouchStartY=e.clientY;blockTouchActive=false;
+    blockTouchTimer=setTimeout(()=>{
+      blockTouchActive=true;block.classList.add('is-dragging');
+      try{handle.setPointerCapture(e.pointerId);}catch(err){}
+      showToast('블록을 끌어 원하는 위치에 놓으세요.');
+    },240);
+  });
+  dashboardLayout.addEventListener('pointermove',e=>{
+    if(blockTouchPointer!==e.pointerId)return;
+    if(!blockTouchActive){
+      if(Math.abs(e.clientY-blockTouchStartY)>10){clearTimeout(blockTouchTimer);blockTouchTimer=null;blockTouchPointer=null;blockTouchId=null;}
+      return;
+    }
+    e.preventDefault();
+    const dragged=dashboardLayout.querySelector('[data-dashboard-block="'+blockTouchId+'"]');
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-dashboard-block]');
+    if(target&&dragged&&target!==dragged)moveDashboardBlock(dragged,target,e.clientY);
+  });
+  function finishDashboardTouch(e){
+    if(blockTouchPointer!==e.pointerId)return;
+    clearTimeout(blockTouchTimer);blockTouchTimer=null;
+    if(blockTouchActive){
+      const dragged=dashboardLayout.querySelector('[data-dashboard-block="'+blockTouchId+'"]');
+      if(dragged)dragged.classList.remove('is-dragging');
+      dashboardLayout.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
+      saveDashboardLayout();
+    }
+    blockTouchActive=false;blockTouchPointer=null;blockTouchId=null;
+  }
+  dashboardLayout.addEventListener('pointerup',finishDashboardTouch);
+  dashboardLayout.addEventListener('pointercancel',finishDashboardTouch);
+  $('#resetDashboardLayout').addEventListener('click',()=>{
+    state.dashboardLayout=[...DEFAULT_DASHBOARD_LAYOUT];applyDashboardLayout();save();showToast('기본 배치로 되돌렸습니다.');
+  });
+
   $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
   $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
-  const datePickerWrap=$('#datePickerWrap');
-  const datePickerButton=$('#datePickerButton');
-  const datePickerPopover=$('#datePickerPopover');
-  function closeDatePicker(){
-    datePickerPopover.hidden=true;
-    datePickerButton.setAttribute('aria-expanded','false');
-  }
-  datePickerButton.addEventListener('click',()=>{
-    if(datePickerPopover.hidden){
-      achievementMonth=new Date(selectedDate+'T12:00:00');
-      renderAchievements();
-      datePickerPopover.hidden=false;
-      datePickerButton.setAttribute('aria-expanded','true');
-    } else closeDatePicker();
-  });
-  document.addEventListener('click',e=>{
-    // Calendar clicks can replace their own button during render(); use the
-    // original event path so an in-calendar click is not mistaken for outside.
-    const path=typeof e.composedPath==='function'?e.composedPath():[];
-    const clickedInside=path.length?path.includes(datePickerWrap):datePickerWrap.contains(e.target);
-    if(!clickedInside) closeDatePicker();
-  });
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!datePickerPopover.hidden) closeDatePicker();
-  });
   $('#achievementPrev').addEventListener('click',()=>shiftAchievementMonth(-1));
   $('#achievementNext').addEventListener('click',()=>shiftAchievementMonth(1));
   $('#achievementCalendar').addEventListener('click',e=>{
@@ -964,7 +1007,7 @@
   $('#copyCodes').addEventListener('click',async()=>{const codes=day().workouts.map(codeFor).join(' ');try{await navigator.clipboard.writeText(codes);showToast('세트 코드를 복사했습니다: '+codes);}catch(e){showToast('세트 코드: '+codes);}});
   $('#exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Daily_Routine_Backup_'+localDateKey(new Date())+'.json';a.click();URL.revokeObjectURL(url);showToast('백업 파일을 만들었습니다.');});
   $('#importBtn').addEventListener('click',()=>$('#importFile').click());
-  $('#importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!data.days)throw new Error('invalid');state={links:{vocab:DEFAULT_VOCAB,formula:'',...(data.links||{})},days:data.days||{},someday:Array.isArray(data.someday)?data.someday:[],generalMemo:data.generalMemo||'',calendarNotes:data.calendarNotes&&typeof data.calendarNotes==='object'?data.calendarNotes:{}};save();render();showToast('백업을 불러왔습니다.');}catch(err){showToast('백업 파일을 읽지 못했습니다.');}e.target.value='';});
+  $('#importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||typeof data!=='object'||!data.days)throw new Error('invalid');state={links:{vocab:DEFAULT_VOCAB,formula:'',...(data.links||{})},days:data.days||{},someday:Array.isArray(data.someday)?data.someday:[],generalMemo:data.generalMemo||'',calendarNotes:data.calendarNotes&&typeof data.calendarNotes==='object'?data.calendarNotes:{},dashboardLayout:normalizeDashboardLayout(data.dashboardLayout)};save();render();showToast('백업을 불러왔습니다.');}catch(err){showToast('백업 파일을 읽지 못했습니다.');}e.target.value='';});
   $('#loginBtn').addEventListener('click',()=>$('#authPanel').scrollIntoView({behavior:'smooth'}));
   $('#sendLogin').addEventListener('click',async()=>{
     const email=$('#authEmail').value.trim();
