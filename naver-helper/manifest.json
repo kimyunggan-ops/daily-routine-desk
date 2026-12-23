@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Daily Routine · Naver wordbook helper",
+  "version": "0.1.0",
+  "description": "Export selected visible wordbook rows for personal study; no network or account access.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "clipboardWrite"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
