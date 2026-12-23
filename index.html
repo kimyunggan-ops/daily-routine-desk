@@ -71,6 +71,10 @@
   .field:focus,textarea:focus{border-color:#86a9e9;box-shadow:0 0 0 3px #3977e815}
   .todo-list,.someday-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .todo-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #edf0f4;border-radius:10px;background:#fcfdff}
+  .todo-item .todo-text[data-todo-edit-trigger]{cursor:text;border-radius:5px;padding:3px 4px;margin:-3px -4px;transition:background .12s}
+  .todo-item .todo-text[data-todo-edit-trigger]:hover{background:#eef4ff}
+  .todo-inline-edit{flex:1;min-width:0;width:100%;padding:7px 9px;border:1px solid #86a9e9;border-radius:8px;font:inherit;color:var(--ink);outline:none;box-shadow:0 0 0 3px #3977e815}
+
   .todo-text{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}.todo-item.done .todo-text{text-decoration:line-through;color:#9aa3b2}
   .delete-btn{border:0;background:transparent;color:#9aa3b2;font-size:17px;padding:2px 5px;border-radius:6px}.delete-btn:hover{background:#fff0f0;color:var(--rose)}
   .empty{padding:18px 12px;text-align:center;color:#9aa3b2;font-size:12px;border:1px dashed #dfe5ed;border-radius:10px}
@@ -627,9 +631,74 @@
   function renderTodos(d){
     const list=$('#todoList');
     if(!d.todos.length)list.innerHTML='<li class="empty">오늘 등록된 할 일이 없습니다.</li>';
-    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}"><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}" data-todo-id="${esc(t.id)}"><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-todo-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
     const done=d.todos.filter(t=>t.done).length; $('#todoSummary').textContent=`할 일 ${d.todos.length}개 · 완료 ${done}개`;
   }
+  function beginTodoEdit(textNode){
+    const item=textNode.closest('[data-todo-id]');
+    if(!item)return;
+    const id=item.dataset.todoId;
+    const task=day().todos.find(t=>t.id===id);
+    if(!task)return;
+    const input=document.createElement('input');
+    input.type='text';
+    input.className='todo-inline-edit';
+    input.value=task.text;
+    input.maxLength=240;
+    input.setAttribute('aria-label','할 일 내용 수정');
+    input.dataset.todoEdit=id;
+    input.dataset.original=task.text;
+    textNode.replaceWith(input);
+    input.focus();
+    input.setSelectionRange(input.value.length,input.value.length);
+  }
+  function finishTodoEdit(input,commit){
+    if(!input||!input.isConnected)return;
+    const id=input.dataset.todoEdit;
+    const nextText=input.value.trim();
+    const original=input.dataset.original||'';
+    if(commit&&nextText){
+      const d=day();
+      const task=d.todos.find(t=>t.id===id);
+      if(task&&task.text!==nextText){
+        task.text=nextText;
+        const linkedNote=(state.calendarNotes?.[selectedDate]||[]).find(note=>note.id===id);
+        if(linkedNote)linkedNote.text=nextText;
+        save();
+        renderTodos(d);
+        if(linkedNote)renderAchievements();
+        showToast('할 일을 수정했습니다.');
+        return;
+      }
+    }
+    renderTodos(day());
+  }
+  $('#todoList').addEventListener('click',e=>{
+    const textNode=e.target.closest('[data-todo-edit-trigger]');
+    if(textNode)beginTodoEdit(textNode);
+  });
+  $('#todoList').addEventListener('keydown',e=>{
+    const textNode=e.target.closest('[data-todo-edit-trigger]');
+    if(textNode&&(e.key==='Enter'||e.key===' ')){
+      e.preventDefault();
+      beginTodoEdit(textNode);
+      return;
+    }
+    const input=e.target.closest('[data-todo-edit]');
+    if(!input)return;
+    if(e.key==='Enter'){
+      e.preventDefault();
+      input.blur();
+    }else if(e.key==='Escape'){
+      e.preventDefault();
+      input.dataset.cancelEdit='true';
+      input.blur();
+    }
+  });
+  $('#todoList').addEventListener('focusout',e=>{
+    const input=e.target.closest('[data-todo-edit]');
+    if(input)finishTodoEdit(input,input.dataset.cancelEdit!=='true');
+  });
   function renderSomeday(){
     const list=$('#somedayList');
     if(!state.someday.length)list.innerHTML='<li class="empty">아직 등록된 항목이 없습니다.</li>';
