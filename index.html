@@ -76,6 +76,9 @@
   .todo-inline-edit{flex:1;min-width:0;width:100%;padding:7px 9px;border:1px solid #86a9e9;border-radius:8px;font:inherit;color:var(--ink);outline:none;box-shadow:0 0 0 3px #3977e815}
   .someday-item .todo-text[data-someday-edit-trigger]{cursor:text;border-radius:5px;padding:3px 4px;margin:-3px -4px;transition:background .12s}
   .someday-item .todo-text[data-someday-edit-trigger]:hover{background:#fff7e8}
+  .someday-edit-button{display:block;flex:1;min-width:0;width:100%;padding:3px 4px;margin:-3px -4px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;line-height:inherit;cursor:text;appearance:none;-webkit-appearance:none}
+  .someday-edit-button:focus-visible{outline:2px solid #d8ad62;outline-offset:3px;border-radius:5px}
+
 
 
   .todo-text{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}.todo-item.done .todo-text{text-decoration:line-through;color:#9aa3b2}
@@ -705,7 +708,7 @@
   function renderSomeday(){
     const list=$('#somedayList');
     if(!state.someday.length)list.innerHTML='<li class="empty">아직 등록된 항목이 없습니다.</li>';
-    else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}" data-someday-id="${esc(t.id)}"><span class="someday-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="끌어서 순서 변경">⠿</span><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-someday-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+    else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}" data-someday-id="${esc(t.id)}"><span class="someday-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="끌어서 순서 변경">⠿</span><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><button type="button" class="todo-text someday-edit-button" data-someday-edit-trigger aria-label="언젠가 할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</button><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
   }
   function beginSomedayEdit(textNode){
     const item=textNode.closest('[data-someday-id]');
@@ -718,7 +721,7 @@
     input.className='todo-inline-edit';
     input.value=task.text;
     input.maxLength=240;
-    input.setAttribute('aria-label','언젠가 할 일 수정');
+    input.setAttribute('aria-label','언젠가 할 일 수정. Enter로 저장, Esc로 취소');
     input.dataset.somedayEdit=id;
     input.dataset.original=task.text;
     textNode.replaceWith(input);
@@ -826,9 +829,11 @@
   });
   const somedayList=$('#somedayList');
   somedayList.addEventListener('click',e=>{
-    const textNode=e.target.closest('[data-someday-edit-trigger]');
-    if(textNode)beginSomedayEdit(textNode);
-  });
+    const textNode=e.target instanceof Element ? e.target.closest('[data-someday-edit-trigger]') : null;
+    if(!textNode)return;
+    e.preventDefault();
+    beginSomedayEdit(textNode);
+  },true);
   somedayList.addEventListener('keydown',e=>{
     const textNode=e.target.closest('[data-someday-edit-trigger]');
     if(textNode&&(e.key==='Enter'||e.key===' ')){
