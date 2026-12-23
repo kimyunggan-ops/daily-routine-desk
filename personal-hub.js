@@ -52,4 +52,55 @@ $('healthDelete').onclick=()=>run(async()=>{const r=entries('health').find(r=>r.
 $('wordImport').onclick=()=>run(async()=>{const lines=$('words').value.split(/\r?\n/).filter(s=>s.trim());if(lines.length>500)throw Error('500개씩 나누어 주세요');const map=new Map();for(const line of lines){const i=line.indexOf('\t');if(i<1)throw Error('단어와 뜻 사이에 탭이 필요합니다');const word=text(line.slice(0,i),200),meaning=text(line.slice(i+1),2000),key=word.normalize('NFKC').toLowerCase()+'\u241f'+meaning.normalize('NFKC');if(key.length>500)throw Error('단어/뜻 조합이 너무 깁니다');map.set(key,{kind:'vocab',entry_key:key,payload:{word,meaning,level:0,due:dateKey()}})}if(!map.size)return;if(confirm(map.size+'개 단어를 가져올까요? 기존 학습 기록은 유지됩니다.')){await write([...map.values()],true);$('words').value='';pick()}});
 $('nextWord').onclick=pick;$('showAnswer').onclick=()=>{$('answer').hidden=false;$('reviewContext').hidden=false};$('wrong').onclick=()=>run(()=>grade(false));$('right').onclick=()=>run(()=>grade(true));
 $('backup').onclick=()=>run(async()=>{if(!user)throw Error('로그인 필요');await load();if(!user)return;const blob=new Blob([JSON.stringify({version:1,entries:rows},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='Personal_Hub_'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+
+/* Explicit snapshot sync: no scraping, deletion, or automatic writes. */
+let syncPreview=null;
+function validateSyncWord(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))throw Error('단어 객체 형식 오류');
+  const out={word:text(p.word,200),meaning:text(p.meaning,5000)};
+  if(p.status!=null){if(!['memorized','unmemorized'].includes(p.status))throw Error('암기 상태 형식 오류');out.status=p.status}
+  for(const [k,max] of [['headword',300],['pronunciation',500],['examples',12000],['memo',20000],['naver_id',300]])if(p[k]!=null)out[k]=optionalText(p[k],max);
+  if(p.saved_date!=null){if(!validDate(p.saved_date))throw Error('저장 날짜 형식 오류');out.saved_date=p.saved_date}
+  return out;
+}
+function syncReset(){syncPreview=null;$('syncApply').disabled=true;$('syncResults').replaceChildren()}
+$('syncFile').onchange=syncReset;
+$('syncCheck').onclick=()=>run(async()=>{
+  syncReset();const f=$('syncFile').files?.[0];if(!f)throw Error('동기화 JSON 파일을 선택하세요');if(f.size>50000000)throw Error('50MB 이하 파일만 지원합니다');
+  const snapshot=JSON.parse(await f.text());
+  if(snapshot?.format!=='naver-sync-v1'||!Array.isArray(snapshot.words)||snapshot.words.length<1||snapshot.words.length>10000)throw Error('네이버 동기화 전용 JSON 형식이 아닙니다. PDF 이전 파일은 기존 가져오기를 이용하세요.');
+  const incoming=snapshot.words.map(validateSyncWord);
+  await load();if(!user)return;
+  const plan=window.planNaverSync(entries('vocab'),incoming,dateKey());
+  syncPreview={plan,userId:user.id};
+  const box=$('syncResults');
+  box.append(el('p','신규 '+plan.add.length+' · 갱신 '+plan.update.length+' · 동일 '+plan.unchanged.length+' · 충돌(건너뜀) '+plan.conflicts.length));
+  const labels={status:'암기 상태',meaning:'뜻',memo:'메모',examples:'예문',pronunciation:'발음',headword:'표제어',saved_date:'저장 날짜',naver_id:'식별자'};
+  for(const item of plan.update){const d=el('details',undefined,'vocab-card');d.append(el('summary',item.word+' · '+item.fields.map(k=>labels[k]||k).join(', ')));for(const k of item.fields){const p=el('div',undefined,'vocab-detail');p.append(el('h4',labels[k]||k),el('p','기존: '+(item.before[k]??'—')),el('p','변경: '+(item.payload[k]??'—')));d.append(p)}box.append(d)}
+  for(const item of plan.add)box.append(wordCard(item,true));
+  for(const item of plan.conflicts)box.append(el('p',item.word+' — '+item.reason,'muted'));
+  $('syncApply').disabled=!plan.add.length&&!plan.update.length;
+});
+$('syncApply').onclick=()=>run(async()=>{
+  if(!syncPreview||!user||syncPreview.userId!==user.id)return;
+  const {plan,userId}=syncPreview;
+  if(!confirm('신규 '+plan.add.length+'개, 갱신 '+plan.update.length+'개를 적용할까요? 충돌은 건너뛰고 기존 단어를 삭제하지 않습니다.'))return;
+  $('syncApply').disabled=true;
+  let added=0,updated=0,skipped=0;
+  try{
+    const {data:{user:u},error:authError}=await cloud.auth.getUser();if(authError||u?.id!==userId)throw Error('계정이 변경되었습니다. 다시 비교하세요.');
+    for(let i=0;i<plan.add.length;i+=100){
+      const batch=await Promise.all(plan.add.slice(i,i+100).map(async item=>({kind:'vocab',entry_key:await vocabKey(item.payload),payload:item.payload,user_id:userId,updated_at:new Date().toISOString()})));
+      const {data,error}=await cloud.from(table).upsert(batch,{onConflict:'user_id,kind,entry_key',ignoreDuplicates:true}).select('entry_key');if(error)throw error;added+=data.length;skipped+=batch.length-data.length;
+      status('동기화 처리 중 · 신규 '+added+' · 갱신 '+updated);
+    }
+    for(const item of plan.update){
+      const {data,error}=await cloud.from(table).update({payload:item.payload,updated_at:new Date().toISOString()}).eq('user_id',userId).eq('kind','vocab').eq('entry_key',item.entry_key).eq('updated_at',item.updated_at).select('entry_key');
+      if(error)throw error;if(data.length===1)updated++;else skipped++;
+      status('동기화 처리 중 · 신규 '+added+' · 갱신 '+updated);
+    }
+    await load();pick();status('동기화 완료 · 신규 '+added+' · 갱신 '+updated+' · 충돌/동시 변경 '+(plan.conflicts.length+skipped));syncReset();
+  }catch(e){syncPreview=null;$('syncResults').append(el('p','중단 · 신규 '+added+' · 갱신 '+updated+'개 반영. 다시 비교 후 적용하세요.'));throw e}
+});
+
 run(load);
