@@ -100,10 +100,10 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   /* Always-visible calendar and movable dashboard blocks */
-  .layout.dashboard-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-  .dashboard-block{min-width:0;position:relative}
-  .panel-head-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-  .block-drag-handle{width:30px;height:30px;padding:0;border:1px solid #e8edf4;border-radius:8px;background:#f8fafc;color:#98a2b3;font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .layout.dashboard-layout{display:block;columns:2;column-gap:20px;column-fill:balance}
+  .dashboard-block{display:inline-block;vertical-align:top;width:100%;min-width:0;position:relative;break-inside:avoid;margin:0 0 20px}
+  .panel-head-leading{display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1}
+  .block-drag-handle{width:28px;height:28px;flex:0 0 28px;padding:0;border:1px solid #e8edf4;border-radius:8px;background:#f8fafc;color:#98a2b3;font-size:19px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:1px}
   .block-drag-handle:hover{background:#eef4ff;color:#426da8;border-color:#cbdcf2}
   .dashboard-block.is-dragging{opacity:.46;outline:2px dashed #8db4e5;outline-offset:3px}
   .dashboard-block.is-drop-target{outline:2px solid #a8c5ec;outline-offset:2px}
@@ -148,7 +148,7 @@
   .calendar-panel .calendar-note-item.done .calendar-note-text{text-decoration:line-through;color:#9aa3b2}
   .calendar-panel .calendar-note-delete{border:0;background:transparent;color:#9aa3b2;font-size:16px;padding:0 3px;line-height:1}
   .calendar-panel .calendar-note-empty{padding:8px 4px;text-align:center;font-size:10px;color:#a0a8b5}
-  @media(max-width:900px){.layout.dashboard-layout{grid-template-columns:1fr}}
+  @media(max-width:900px){.layout.dashboard-layout{columns:1}}
   @media(max-width:650px){
     .dashboard-layout-tools{font-size:10px}
     .calendar-panel .achievement-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:11px}
@@ -288,7 +288,7 @@
         <textarea id="generalMemo" placeholder="정리할 내용, 아이디어, 나중에 참고할 메모..."></textarea>
         <div class="helper">이 메모는 날짜를 바꿔도 유지됩니다.</div>
       </section>
-</main>n>
+</main>
 
   <details class="settings" id="settings">
     <summary>학습 바로가기 설정</summary>
@@ -792,11 +792,11 @@
     const input=$('#todoInput'),text=input.value.trim();
     if(!text)return;
     const task={id:uid(),text,done:false};
-    day().todos.push(task);
+    day().todos.unshift(task);
     notesForDate(selectedDate).push({id:task.id,text:task.text,done:false});
     input.value='';save();renderTodos(day());renderAchievements();input.focus();
   });
-  $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.push({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
+  $('#somedayForm').addEventListener('submit',e=>{e.preventDefault();const input=$('#somedayInput');const text=input.value.trim();if(!text)return;state.someday.unshift({id:uid(),text,done:false});input.value='';save();renderSomeday();input.focus();});
   $('#calendarNoteForm').addEventListener('submit',e=>{
     e.preventDefault();
     const input=$('#calendarNoteInput'),text=input.value.trim();
@@ -804,7 +804,7 @@
     const task={id:uid(),text,done:false};
     notesForDate(selectedDate).push(task);
     const selectedDay=day();
-    selectedDay.todos.push({...task,calendarNote:true});
+    selectedDay.todos.unshift({...task,calendarNote:true});
     save();renderAchievements();renderTodos(selectedDay);input.value='';input.focus();
   });
   const somedayList=$('#somedayList');
@@ -919,12 +919,12 @@
   const dashboardLayout=$('#dashboardLayout');
   dashboardLayout.querySelectorAll('[data-dashboard-block]').forEach(block=>{
     const head=block.querySelector('.panel-head');if(!head)return;
-    const tools=document.createElement('div');tools.className='panel-head-tools';
-    while(head.children.length>1)tools.appendChild(head.children[1]);
+    const leading=document.createElement('div');leading.className='panel-head-leading';
+    const heading=head.children[0];if(heading)leading.appendChild(heading);
     const handle=document.createElement('button');handle.type='button';handle.className='block-drag-handle';
     handle.textContent='⠿';handle.draggable=true;handle.dataset.dashboardDragHandle='true';
     handle.setAttribute('aria-label','대시보드 블록 이동');handle.title='끌어서 블록 위치 변경';
-    tools.appendChild(handle);head.appendChild(tools);
+    leading.insertBefore(handle,leading.firstChild);head.insertBefore(leading,head.firstChild);
   });
   let draggedDashboardBlock=null;
   dashboardLayout.addEventListener('dragstart',e=>{
