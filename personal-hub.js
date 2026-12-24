@@ -58,6 +58,7 @@ let syncPreview=null;
 function validateSyncWord(p){
   if(!p||typeof p!=='object'||Array.isArray(p))throw Error('단어 객체 형식 오류');
   const out={word:text(p.word,200),meaning:text(p.meaning,5000)};
+  if(p.meaning_unverified===true){out.meaning_unverified=true;}
   if(p.status!=null){if(!['memorized','unmemorized'].includes(p.status))throw Error('암기 상태 형식 오류');out.status=p.status}
   for(const [k,max] of [['headword',300],['pronunciation',500],['examples',12000],['memo',20000],['naver_id',300]])if(p[k]!=null)out[k]=optionalText(p[k],max);
   if(p.saved_date!=null){if(!validDate(p.saved_date))throw Error('저장 날짜 형식 오류');out.saved_date=p.saved_date}
@@ -75,6 +76,7 @@ $('syncCheck').onclick=()=>run(async()=>{
   syncPreview={plan,userId:user.id};
   const box=$('syncResults');
   box.append(el('p','신규 '+plan.add.length+' · 갱신 '+plan.update.length+' · 동일 '+plan.unchanged.length+' · 충돌(건너뜀) '+plan.conflicts.length));
+  const unreadable=incoming.filter(p=>p.meaning_unverified);if(unreadable.length)box.append(el('p','뜻 미확인 '+unreadable.length+'개: 기존 뜻·예문 보존, 안전하게 식별할 수 없는 카드는 건너뜁니다. '+unreadable.map(p=>p.word).join(', '),'muted'));
   const labels={status:'암기 상태',meaning:'뜻',memo:'메모',examples:'예문',pronunciation:'발음',headword:'표제어',saved_date:'저장 날짜',naver_id:'식별자'};
   for(const item of plan.update){const d=el('details',undefined,'vocab-card');d.append(el('summary',item.word+' · '+item.fields.map(k=>labels[k]||k).join(', ')));for(const k of item.fields){const p=el('div',undefined,'vocab-detail');p.append(el('h4',labels[k]||k),el('p','기존: '+(item.before[k]??'—')),el('p','변경: '+(item.payload[k]??'—')));d.append(p)}box.append(d)}
   for(const item of plan.add)box.append(wordCard(item,true));
