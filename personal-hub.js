@@ -77,13 +77,13 @@ $('syncCheck').onclick=()=>run(async()=>{
   const plan=reviewed?window.planNaverReconciliation(entries('vocab'),incoming,dateKey()):window.planNaverSync(entries('vocab'),incoming,dateKey());
   syncPreview={plan,userId:user.id,reviewed};
   const box=$('syncResults');if(reviewed)box.append(el('p',plan.conflicts.length?'검토 파일 불일치: 적용 차단':'PDF 복원 검토 파일: 기존 원본 백업 및 전체 대응 검증 완료','muted'));
-  box.append(el('p','신규 '+plan.add.length+' · 갱신 '+plan.update.length+' · 동일 '+plan.unchanged.length+' · 충돌(건너뜀) '+plan.conflicts.length));
+  const metrics=el('div',undefined,'sync-summary');for(const [label,count] of [['신규',plan.add.length],['갱신',plan.update.length],['동일',plan.unchanged.length],['충돌',plan.conflicts.length]]){const cell=el('div');cell.append(el('small',label),el('b',String(count)));metrics.append(cell)}box.append(metrics);
   const unreadable=incoming.filter(p=>p.meaning_unverified);if(unreadable.length){const d=el('details');d.append(el('summary','뜻 미확인 '+unreadable.length+'개 · 기존 뜻·예문 보존'),el('p',unreadable.map(p=>p.word).join(', '),'muted'));box.append(d)}
   if(!plan.add.length&&!plan.update.length&&!plan.conflicts.length)box.append(el('p','이미 최신 상태입니다. 저장할 변경 사항이 없습니다.'));
   const labels={word:'단어 표기',meaning_unverified:'뜻 미확인',status:'암기 상태',meaning:'뜻',memo:'메모',examples:'예문',pronunciation:'발음',headword:'표제어',saved_date:'저장 날짜',naver_id:'식별자'};
   for(const item of plan.update){const d=el('details',undefined,'vocab-card');d.append(el('summary',item.word+' · '+item.fields.map(k=>labels[k]||k).join(', ')));for(const k of item.fields){const p=el('div',undefined,'vocab-detail');p.append(el('h4',labels[k]||k),el('p','기존: '+(item.before[k]??'—')),el('p','변경: '+(item.payload[k]??'—')));d.append(p)}box.append(d)}
   for(const item of plan.add)box.append(wordCard(item,true));
-  for(const item of plan.conflicts)box.append(el('p',item.word+' — '+item.reason,'muted'));
+  if(plan.conflicts.length){const conflicts=el('details');conflicts.open=true;conflicts.append(el('summary','확인 필요 · '+plan.conflicts.length+'개 (저장 제외)'));for(const item of plan.conflicts)conflicts.append(el('p',item.word+' — '+item.reason,'muted'));box.append(conflicts)}
   $('syncApply').disabled=!plan.add.length&&!plan.update.length;
 });
 $('syncApply').onclick=()=>run(async()=>{
