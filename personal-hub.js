@@ -70,14 +70,15 @@ $('syncCheck').onclick=()=>run(async()=>{
   syncReset();const f=$('syncFile').files?.[0];if(!f)throw Error('동기화 JSON 파일을 선택하세요');if(f.size>50000000)throw Error('50MB 이하 파일만 지원합니다');
   const snapshot=JSON.parse(await f.text());
   if(snapshot?.format!=='naver-sync-v1'||!Array.isArray(snapshot.words)||snapshot.words.length<1||snapshot.words.length>10000)throw Error('네이버 동기화 전용 JSON 형식이 아닙니다. PDF 이전 파일은 기존 가져오기를 이용하세요.');
-  const incoming=snapshot.words.map(validateSyncWord);
+  const reviewed=snapshot.reconciliation==="legacy-pdf-reviewed-v1";
+  const incoming=snapshot.words.map(raw=>{const p=validateSyncWord(raw);if(reviewed){if(raw.legacy_key!=null){if(!/^v2:[a-f0-9]{64}$/.test(raw.legacy_key))throw Error("기존 키 형식 오류");p.legacy_key=raw.legacy_key;p.legacy_word=text(raw.legacy_word,200);p.legacy_meaning=text(raw.legacy_meaning,5000)}if(raw.reviewed_new===true)p.reviewed_new=true;if(!["memorized","unmemorized"].includes(p.status))throw Error("검토 파일 암기 상태 누락")}return p});
   await load();if(!user)return;
-  const plan=window.planNaverSync(entries('vocab'),incoming,dateKey());
+  const plan=reviewed?window.planNaverReconciliation(entries('vocab'),incoming,dateKey()):window.planNaverSync(entries('vocab'),incoming,dateKey());
   syncPreview={plan,userId:user.id};
-  const box=$('syncResults');
+  const box=$('syncResults');if(reviewed)box.append(el('p',plan.conflicts.length?'검토 파일 불일치: 적용 차단':'PDF 복원 검토 파일: 기존 원본 백업 및 전체 대응 검증 완료','muted'));
   box.append(el('p','신규 '+plan.add.length+' · 갱신 '+plan.update.length+' · 동일 '+plan.unchanged.length+' · 충돌(건너뜀) '+plan.conflicts.length));
   const unreadable=incoming.filter(p=>p.meaning_unverified);if(unreadable.length)box.append(el('p','뜻 미확인 '+unreadable.length+'개: 기존 뜻·예문 보존, 안전하게 식별할 수 없는 카드는 건너뜁니다. '+unreadable.map(p=>p.word).join(', '),'muted'));
-  const labels={status:'암기 상태',meaning:'뜻',memo:'메모',examples:'예문',pronunciation:'발음',headword:'표제어',saved_date:'저장 날짜',naver_id:'식별자'};
+  const labels={word:'단어 표기',meaning_unverified:'뜻 미확인',status:'암기 상태',meaning:'뜻',memo:'메모',examples:'예문',pronunciation:'발음',headword:'표제어',saved_date:'저장 날짜',naver_id:'식별자'};
   for(const item of plan.update){const d=el('details',undefined,'vocab-card');d.append(el('summary',item.word+' · '+item.fields.map(k=>labels[k]||k).join(', ')));for(const k of item.fields){const p=el('div',undefined,'vocab-detail');p.append(el('h4',labels[k]||k),el('p','기존: '+(item.before[k]??'—')),el('p','변경: '+(item.payload[k]??'—')));d.append(p)}box.append(d)}
   for(const item of plan.add)box.append(wordCard(item,true));
   for(const item of plan.conflicts)box.append(el('p',item.word+' — '+item.reason,'muted'));
@@ -92,14 +93,18 @@ $('syncApply').onclick=()=>run(async()=>{
   try{
     const {data:{user:u},error:authError}=await cloud.auth.getUser();if(authError||u?.id!==userId)throw Error('계정이 변경되었습니다. 다시 비교하세요.');
     for(let i=0;i<plan.add.length;i+=100){
-      const batch=await Promise.all(plan.add.slice(i,i+100).map(async item=>({kind:'vocab',entry_key:await vocabKey(item.payload),payload:item.payload,user_id:userId,updated_at:new Date().toISOString()})));
+      const batch=await Promise.all(plan.add.slice(i,i+100).map(async item=>({kind:'vocab',entry_key:item.payload.naver_id?'naver:'+item.payload.naver_id:await vocabKey(item.payload),payload:item.payload,user_id:userId,updated_at:new Date().toISOString()})));
       const {data,error}=await cloud.from(table).upsert(batch,{onConflict:'user_id,kind,entry_key',ignoreDuplicates:true}).select('entry_key');if(error)throw error;added+=data.length;skipped+=batch.length-data.length;
       status('동기화 처리 중 · 신규 '+added+' · 갱신 '+updated);
     }
-    for(const item of plan.update){
-      const {data,error}=await cloud.from(table).update({payload:item.payload,updated_at:new Date().toISOString()}).eq('user_id',userId).eq('kind','vocab').eq('entry_key',item.entry_key).eq('updated_at',item.updated_at).select('entry_key');
-      if(error)throw error;if(data.length===1)updated++;else skipped++;
-      status('동기화 처리 중 · 신규 '+added+' · 갱신 '+updated);
+    for(let i=0;i<plan.update.length;i+=10){
+      const results=await Promise.allSettled(plan.update.slice(i,i+10).map(async item=>{
+        const {data,error}=await cloud.from(table).update({payload:item.payload,updated_at:new Date().toISOString()}).eq('user_id',userId).eq('kind','vocab').eq('entry_key',item.entry_key).eq('updated_at',item.updated_at).select('entry_key');
+        if(error)throw error;return data.length===1;
+      }));
+      for(const r of results){if(r.status==='fulfilled'){if(r.value)updated++;else skipped++}}
+      status('동기화 처리 중 · 신규 '+added+' · 갱신 '+updated+' / '+plan.update.length);
+      const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
     }
     await load();pick();status('동기화 완료 · 신규 '+added+' · 갱신 '+updated+' · 충돌/동시 변경 '+(plan.conflicts.length+skipped));syncReset();
   }catch(e){syncPreview=null;$('syncResults').append(el('p','중단 · 신규 '+added+' · 갱신 '+updated+'개 반영. 다시 비교 후 적용하세요.'));throw e}
