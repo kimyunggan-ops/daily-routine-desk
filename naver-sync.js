@@ -1,7 +1,7 @@
 'use strict';
 window.planNaverSync = function planNaverSync(existing,incoming,today) {
   const clean=v=>String(v??"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"");
-  const word=v=>clean(v).trim().toLowerCase().replace(/[·|]/g,"").replace(/\s+/g," ");
+  const word=v=>clean(v).trim().toLowerCase().replace(/[·|]/g,"").replace(/\s+/g," ").replace(/([\p{L}])\s+(\d+)$/u,"$1$2");
   const content=v=>clean(v).replace(/\s+/g,"");
   const id=p=>typeof p.naver_id==="string"?p.naver_id.trim():"";
   const identity=p=>word(p.word)+"\u241f"+content(p.meaning);
