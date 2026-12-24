@@ -16,7 +16,7 @@ window.planNaverSync = function planNaverSync(existing,incoming,today) {
     if(linked.length>1||(!linked.length&&exact.filter(x=>!id(x.payload)||id(x.payload)===sourceId).length>1)){conflict(p,"기존 항목이 여러 개");continue}
     // For an unreadable definition, only link by a verified ID or uniquely matching legacy memo.
     // Never write the placeholder as a definition or create an ambiguous entry.
-    const missing=p.meaning_unverified===true;
+    const missing=p.meaning_unverified===true||/^\(원본에 별도 뜻 없음/.test(p.meaning||"");
     const memoMatch=missing&&sourceId&&named.length===1&&seenWord.get(word(p.word)).length===1&&
       content(p.memo).length>=20&&content(p.memo)===content(named[0].payload.memo)&&
       (!id(named[0].payload)||id(named[0].payload)===sourceId);
@@ -37,6 +37,8 @@ window.planNaverSync = function planNaverSync(existing,incoming,today) {
     for(const k of ["word","meaning","headword","pronunciation","examples","memo","saved_date"]){
       if(!(missing&&(k==="meaning"||k==="examples"))&&typeof p[k]==="string"&&p[k].trim()&&content(payload[k])!==content(p[k])){payload[k]=p[k];fields.push(k)}
     }
+    if(missing&&!payload.meaning_unverified){payload.meaning_unverified=true;fields.push("meaning_unverified")}
+    if(!missing&&payload.meaning_unverified){delete payload.meaning_unverified;fields.push("meaning_unverified")}
     const previous=payload.status==="memorized"||(!payload.status&&payload.level>0)?"memorized":"unmemorized";
     if(["memorized","unmemorized"].includes(p.status)&&previous!==p.status){
       payload.status=p.status;payload.level=p.status==="memorized"?Math.max(1,payload.level||0):0;payload.due=today;fields.push("status")

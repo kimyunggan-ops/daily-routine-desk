@@ -58,14 +58,15 @@ let syncPreview=null;
 function validateSyncWord(p){
   if(!p||typeof p!=='object'||Array.isArray(p))throw Error('단어 객체 형식 오류');
   const out={word:text(p.word,200),meaning:text(p.meaning,5000)};
-  if(p.meaning_unverified===true){out.meaning_unverified=true;}
+  if(p.meaning_unverified===true||/^\(원본에 별도 뜻 없음/.test(out.meaning)){out.meaning_unverified=true;}
   if(p.status!=null){if(!['memorized','unmemorized'].includes(p.status))throw Error('암기 상태 형식 오류');out.status=p.status}
   for(const [k,max] of [['headword',300],['pronunciation',500],['examples',12000],['memo',20000],['naver_id',300]])if(p[k]!=null)out[k]=optionalText(p[k],max);
   if(p.saved_date!=null){if(!validDate(p.saved_date))throw Error('저장 날짜 형식 오류');out.saved_date=p.saved_date}
   return out;
 }
 function syncReset(){syncPreview=null;$('syncApply').disabled=true;$('syncResults').replaceChildren()}
-$('syncFile').onchange=syncReset;
+$('syncFile').onchange=()=>{syncReset();$('syncBackup').disabled=!$('syncFile').files?.length};
+$('syncBackup').onclick=()=>{const f=$('syncFile').files?.[0];if(!f)return;const url=URL.createObjectURL(f),a=el('a');a.href=url;a.download='naver-sync-snapshot.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('syncCheck').onclick=()=>run(async()=>{
   syncReset();const f=$('syncFile').files?.[0];if(!f)throw Error('동기화 JSON 파일을 선택하세요');if(f.size>50000000)throw Error('50MB 이하 파일만 지원합니다');
   const snapshot=JSON.parse(await f.text());
@@ -74,10 +75,11 @@ $('syncCheck').onclick=()=>run(async()=>{
   const incoming=snapshot.words.map(raw=>{const p=validateSyncWord(raw);if(reviewed){if(raw.legacy_key!=null){if(!/^v2:[a-f0-9]{64}$/.test(raw.legacy_key))throw Error("기존 키 형식 오류");p.legacy_key=raw.legacy_key;p.legacy_word=text(raw.legacy_word,200);p.legacy_meaning=text(raw.legacy_meaning,5000)}if(raw.reviewed_new===true)p.reviewed_new=true;if(!["memorized","unmemorized"].includes(p.status))throw Error("검토 파일 암기 상태 누락")}return p});
   await load();if(!user)return;
   const plan=reviewed?window.planNaverReconciliation(entries('vocab'),incoming,dateKey()):window.planNaverSync(entries('vocab'),incoming,dateKey());
-  syncPreview={plan,userId:user.id};
+  syncPreview={plan,userId:user.id,reviewed};
   const box=$('syncResults');if(reviewed)box.append(el('p',plan.conflicts.length?'검토 파일 불일치: 적용 차단':'PDF 복원 검토 파일: 기존 원본 백업 및 전체 대응 검증 완료','muted'));
   box.append(el('p','신규 '+plan.add.length+' · 갱신 '+plan.update.length+' · 동일 '+plan.unchanged.length+' · 충돌(건너뜀) '+plan.conflicts.length));
-  const unreadable=incoming.filter(p=>p.meaning_unverified);if(unreadable.length)box.append(el('p','뜻 미확인 '+unreadable.length+'개: 기존 뜻·예문 보존, 안전하게 식별할 수 없는 카드는 건너뜁니다. '+unreadable.map(p=>p.word).join(', '),'muted'));
+  const unreadable=incoming.filter(p=>p.meaning_unverified);if(unreadable.length){const d=el('details');d.append(el('summary','뜻 미확인 '+unreadable.length+'개 · 기존 뜻·예문 보존'),el('p',unreadable.map(p=>p.word).join(', '),'muted'));box.append(d)}
+  if(!plan.add.length&&!plan.update.length&&!plan.conflicts.length)box.append(el('p','이미 최신 상태입니다. 저장할 변경 사항이 없습니다.'));
   const labels={word:'단어 표기',meaning_unverified:'뜻 미확인',status:'암기 상태',meaning:'뜻',memo:'메모',examples:'예문',pronunciation:'발음',headword:'표제어',saved_date:'저장 날짜',naver_id:'식별자'};
   for(const item of plan.update){const d=el('details',undefined,'vocab-card');d.append(el('summary',item.word+' · '+item.fields.map(k=>labels[k]||k).join(', ')));for(const k of item.fields){const p=el('div',undefined,'vocab-detail');p.append(el('h4',labels[k]||k),el('p','기존: '+(item.before[k]??'—')),el('p','변경: '+(item.payload[k]??'—')));d.append(p)}box.append(d)}
   for(const item of plan.add)box.append(wordCard(item,true));
@@ -86,8 +88,8 @@ $('syncCheck').onclick=()=>run(async()=>{
 });
 $('syncApply').onclick=()=>run(async()=>{
   if(!syncPreview||!user||syncPreview.userId!==user.id)return;
-  const {plan,userId}=syncPreview;
-  if(!confirm('신규 '+plan.add.length+'개, 갱신 '+plan.update.length+'개를 적용할까요? 충돌은 건너뛰고 기존 단어를 삭제하지 않습니다.'))return;
+  const {plan,userId,reviewed}=syncPreview;
+  if((reviewed||plan.conflicts.length||plan.add.length+plan.update.length>100)&&!confirm('신규 '+plan.add.length+'개, 갱신 '+plan.update.length+'개를 적용할까요? 충돌은 건너뛰고 기존 단어를 삭제하지 않습니다.'))return;
   $('syncApply').disabled=true;
   let added=0,updated=0,skipped=0;
   try{
@@ -106,8 +108,8 @@ $('syncApply').onclick=()=>run(async()=>{
       status('동기화 처리 중 · 신규 '+added+' · 갱신 '+updated+' / '+plan.update.length);
       const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
     }
-    await load();pick();status('동기화 완료 · 신규 '+added+' · 갱신 '+updated+' · 충돌/동시 변경 '+(plan.conflicts.length+skipped));syncReset();
+    await load();pick();const message='동기화 완료 · 신규 '+added+' · 갱신 '+updated+' · 충돌/동시 변경 '+(plan.conflicts.length+skipped);status(message);syncReset();$('syncResults').append(el('p',message));
   }catch(e){syncPreview=null;$('syncResults').append(el('p','중단 · 신규 '+added+' · 갱신 '+updated+'개 반영. 다시 비교 후 적용하세요.'));throw e}
 });
 
-run(load);
+run(async()=>{await load();if(user&&location.hash==='#vocabulary')$('vocabulary')?.scrollIntoView({block:'start'})});
