@@ -105,6 +105,11 @@
   .someday-add{display:flex;gap:8px;margin-bottom:12px}
   .someday-item{display:flex;align-items:center;gap:9px;padding:8px 3px;border-bottom:1px solid #f0f2f5}
   .someday-item:last-child{border-bottom:0}.someday-item.done .todo-text{text-decoration:line-through;color:#9aa3b2}
+  .someday-drag-handle{flex:0 0 auto;display:grid;place-items:center;min-width:26px;min-height:34px;color:#98a2b3;font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .someday-drag-handle:active{cursor:grabbing;color:#3977e8}
+  .someday-item.dragging{opacity:.55;background:#edf4ff;border-radius:8px}
+  .someday-item.drag-over{outline:2px solid #a8c5ec;outline-offset:1px}
+  @media(pointer:coarse){.someday-drag-handle{min-width:30px;min-height:40px}}
   details.settings{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 17px;box-shadow:var(--shadow)}
   details summary{cursor:pointer;font-weight:800;font-size:13px;color:#48556b}
   .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -945,7 +950,7 @@
     if(input)finishSomedayEdit(input,input.dataset.cancelEdit!=='true');
   });
   let draggedSomedayItem=null;
-  let touchSortTimer=null,touchSortActive=false,touchSortId=null,touchSortPointer=null,touchSortStartY=0;
+  let somedayTouch=null;
   function moveSomedayItem(dragged,target,clientY){
     if(!dragged||!target||dragged===target)return;
     const rect=target.getBoundingClientRect();
@@ -961,6 +966,7 @@
   }
   somedayList.addEventListener('dragstart',e=>{
     const handle=e.target.closest('.someday-drag-handle');if(!handle)return;
+    if(somedayTouch){e.preventDefault();return;}
     draggedSomedayItem=handle.closest('[data-someday-id]');if(!draggedSomedayItem)return;
     e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedSomedayItem.dataset.somedayId);
     draggedSomedayItem.classList.add('dragging');
@@ -977,35 +983,58 @@
   somedayList.addEventListener('dragend',()=>{
     if(draggedSomedayItem){draggedSomedayItem.classList.remove('dragging');draggedSomedayItem=null;commitSomedayOrder();}
   });
-  somedayList.addEventListener('pointerdown',e=>{
-    const handle=e.target.closest('.someday-drag-handle');if(!handle||e.pointerType==='mouse')return;
-    const item=handle.closest('[data-someday-id]');if(!item)return;
-    touchSortId=item.dataset.somedayId;touchSortPointer=e.pointerId;touchSortStartY=e.clientY;touchSortActive=false;
-    touchSortTimer=setTimeout(()=>{
-      touchSortActive=true;item.classList.add('dragging');
-      try{handle.setPointerCapture(e.pointerId);}catch(err){}
-      showToast('끌어서 순서를 변경하세요.');
-    },220);
-  });
-  somedayList.addEventListener('pointermove',e=>{
-    if(touchSortPointer!==e.pointerId)return;
-    if(!touchSortActive){
-      if(Math.abs(e.clientY-touchSortStartY)>9){clearTimeout(touchSortTimer);touchSortTimer=null;touchSortPointer=null;touchSortId=null;}
-      return;
-    }
-    e.preventDefault();
-    const dragged=somedayList.querySelector(`[data-someday-id="${touchSortId}"]`);
-    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-someday-id]');
-    if(target&&dragged&&target!==dragged)moveSomedayItem(dragged,target,e.clientY);
-  });
-  function finishTouchSort(e){
-    if(touchSortPointer!==e.pointerId)return;
-    clearTimeout(touchSortTimer);touchSortTimer=null;
-    if(touchSortActive)commitSomedayOrder();
-    touchSortActive=false;touchSortPointer=null;touchSortId=null;
+  // Capture on the list, not the handle: the handle's row is moved during sorting.
+  function moveSomedayTouch(){
+    const t=somedayTouch;if(!t||!t.active||!somedayList.contains(t.item))return;
+    const bounds=somedayList.getBoundingClientRect();
+    if(t.x<bounds.left-24||t.x>bounds.right+24)return;
+    const rows=[...somedayList.querySelectorAll('[data-someday-id]')].filter(row=>row!==t.item);
+    const before=rows.find(row=>{const r=row.getBoundingClientRect();return t.y<r.top+r.height/2;})||null;
+    if(t.item.nextElementSibling!==before)somedayList.insertBefore(t.item,before);
   }
-  somedayList.addEventListener('pointerup',finishTouchSort);
-  somedayList.addEventListener('pointercancel',finishTouchSort);
+  function scrollSomedayTouch(){
+    const t=somedayTouch;if(!t||!t.active)return;
+    const bounds=somedayList.getBoundingClientRect(),vh=window.innerHeight;
+    const speed=t.y<72&&bounds.top<72?-Math.ceil((72-Math.max(0,t.y))/5):t.y>vh-72&&bounds.bottom>vh-72?Math.ceil((Math.min(vh,t.y)-vh+72)/5):0;
+    if(speed){window.scrollBy(0,speed);moveSomedayTouch();}
+    t.frame=requestAnimationFrame(scrollSomedayTouch);
+  }
+  somedayList.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('.someday-drag-handle');
+    if(!handle||e.pointerType==='mouse'||e.isPrimary===false||somedayTouch)return;
+    const item=handle.closest('[data-someday-id]');if(!item)return;
+    e.preventDefault();
+    somedayTouch={id:e.pointerId,item,x:e.clientX,y:e.clientY,startY:e.clientY,active:false,frame:null};
+    try{somedayList.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  document.addEventListener('pointermove',e=>{
+    const t=somedayTouch;if(!t||t.id!==e.pointerId)return;
+    if(!somedayList.contains(t.item)){finishSomedayTouch(e,false);return;}
+    e.preventDefault();t.x=e.clientX;t.y=e.clientY;
+    if(!t.active){
+      if(Math.abs(t.y-t.startY)<5)return;
+      t.active=true;t.item.classList.add('dragging');
+      t.frame=requestAnimationFrame(scrollSomedayTouch);
+    }
+    moveSomedayTouch();
+  },{passive:false});
+  function finishSomedayTouch(e,commit){
+    const t=somedayTouch;if(!t||t.id!==e.pointerId)return;
+    somedayTouch=null;
+    if(t.frame!==null)cancelAnimationFrame(t.frame);
+    try{if(somedayList.hasPointerCapture(t.id))somedayList.releasePointerCapture(t.id);}catch(err){}
+    t.item.classList.remove('dragging');
+    if(!t.active)return;
+    if(commit&&somedayList.contains(t.item)){
+      const ids=[...somedayList.querySelectorAll('[data-someday-id]')].map(el=>el.dataset.somedayId);
+      if(ids.length===state.someday.length&&ids.some((id,i)=>id!==state.someday[i].id)){commitSomedayOrder();showToast('언젠가 할 일 순서를 저장했습니다.');}
+      else renderSomeday();
+    }else renderSomeday();
+  }
+  document.addEventListener('pointerup',e=>finishSomedayTouch(e,true));
+  document.addEventListener('pointercancel',e=>finishSomedayTouch(e,false));
+  somedayList.addEventListener('lostpointercapture',e=>finishSomedayTouch(e,false));
+  somedayList.addEventListener('contextmenu',e=>{if(e.target.closest('.someday-drag-handle'))e.preventDefault();});
 
   function applyDashboardLayout(){
     const layout=$('#dashboardLayout');
