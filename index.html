@@ -212,6 +212,14 @@
   .todo-item .todo-text[data-todo-edit-trigger]:hover,.someday-item .todo-text[data-someday-edit-trigger]:hover{background:#eef4ff}
   .todo-item .todo-text:focus-visible,.someday-item .todo-text:focus-visible{outline:2px solid #86a9e9;outline-offset:3px}
   @media(pointer:coarse){.todo-drag-handle,.someday-drag-handle{width:30px;min-width:30px;min-height:40px}}
+  /* Calendar title and month navigation share one row; description has its own full-width row. */
+  .calendar-panel .panel-head{align-items:center;gap:8px;margin-bottom:7px}
+  .calendar-panel .panel-head-leading{align-items:center}
+  .calendar-panel .panel-head-leading h2{white-space:nowrap}
+  .calendar-panel .calendar-description{margin:0 0 12px;line-height:1.5;word-break:keep-all}
+  .summaryline .open-btn{flex:0 0 auto;white-space:nowrap}
+  #clearSomedayDone:disabled{opacity:.45;cursor:default}
+  @media(max-width:380px){.calendar-panel .achievement-month-nav{gap:4px}.calendar-panel .achievement-month-nav strong{min-width:0;font-size:13px;white-space:nowrap}.calendar-panel .achievement-month-nav button{width:28px;height:30px}}
 </style>
 </head>
 <body>
@@ -288,9 +296,10 @@
         </div>
       </section>
 <section class="panel dashboard-block calendar-panel" data-dashboard-block="calendar">
-  <div class="panel-head"><div><h2>달력</h2><div class="panel-desc">운동·학습 성취와 날짜별 일정 및 메모를 한눈에 확인합니다. 날짜를 선택하면 해당 날짜의 일일 기록과 할 일이 열립니다.</div></div>
+  <div class="panel-head"><div><h2>달력</h2></div>
     <div class="achievement-month-nav"><button class="btn" id="achievementPrev" type="button" aria-label="이전 달">‹</button><strong id="achievementMonthTitle"></strong><button class="btn" id="achievementNext" type="button" aria-label="다음 달">›</button></div>
   </div>
+  <p class="panel-desc calendar-description">날짜를 선택하면 운동·학습 기록과 일정, 할 일을 확인할 수 있습니다.</p>
   <div class="achievement-stats" id="achievementStats"></div><div class="achievement-calendar" id="achievementCalendar"></div>
   <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
   <div class="achievement-insight" id="achievementInsight"></div>
@@ -310,6 +319,7 @@
         <div class="panel-head"><div><h2>언젠가 할 일</h2><div class="panel-desc">나중에 할 일을 기록하고, 완료하면 체크하세요.</div></div><span class="tag">SOMEDAY</span></div>
         <form class="someday-add" id="somedayForm"><input class="field" id="somedayInput" placeholder="새로운 할 일 입력..." autocomplete="off"><button class="btn primary" type="submit">추가</button></form>
         <ul class="someday-list" id="somedayList"></ul>
+        <div class="summaryline"><span id="somedaySummary">할 일 0개 · 완료 0개</span><button type="button" class="open-btn" id="clearSomedayDone">완료 항목 정리</button></div>
       </section>
 <section class="panel dashboard-block" data-dashboard-block="generalMemo">
         <div class="panel-head"><div><h2>상시 메모 / 아이디어</h2><div class="panel-desc">날짜와 관계없이 계속 보관할 내용입니다.</div></div><span class="tag">NOTES</span></div>
@@ -713,6 +723,9 @@
     if(input)finishTodoEdit(input,input.dataset.cancelEdit!=='true');
   });
   function renderSomeday(){
+    const done=state.someday.filter(t=>t.done).length;
+    $('#somedaySummary').textContent=`할 일 ${state.someday.length}개 · 완료 ${done}개`;
+    $('#clearSomedayDone').disabled=done===0;
     const list=$('#somedayList');
     if(!state.someday.length)list.innerHTML='<li class="empty">아직 등록된 항목이 없습니다.</li>';
     else list.innerHTML=state.someday.map(t=>`<li class="someday-item ${t.done?'done':''}" data-someday-id="${esc(t.id)}"><span class="someday-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="끌어서 순서 변경">⠿</span><input class="check" type="checkbox" data-someday-check="${esc(t.id)}" ${t.done?'checked':''}><button type="button" class="todo-text someday-edit-button" data-someday-edit-trigger aria-label="언젠가 할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</button><button class="delete-btn" data-someday-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
@@ -1151,6 +1164,11 @@
     d.todos=d.todos.filter(t=>!t.done);
     if(state.calendarNotes?.[selectedDate])state.calendarNotes[selectedDate]=state.calendarNotes[selectedDate].filter(note=>!completedIds.has(note.id));
     save();renderTodos(d);renderAchievements();showToast('완료한 항목을 정리했습니다.');
+  });
+  $('#clearSomedayDone').addEventListener('click',()=>{
+    if(!state.someday.some(t=>t.done))return;
+    state.someday=state.someday.filter(t=>!t.done);
+    save();renderSomeday();showToast('완료한 항목을 정리했습니다.');
   });
   $('#copyCodes').addEventListener('click',async()=>{const codes=day().workouts.map(codeFor).join(' ');try{await navigator.clipboard.writeText(codes);showToast('세트 코드를 복사했습니다: '+codes);}catch(e){showToast('세트 코드: '+codes);}});
   $('#exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Daily_Routine_Backup_'+localDateKey(new Date())+'.json';a.click();URL.revokeObjectURL(url);showToast('백업 파일을 만들었습니다.');});
