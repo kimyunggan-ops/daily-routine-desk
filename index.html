@@ -241,6 +241,12 @@
   .calendar-note-item.dragging{opacity:.55;background:#edf4ff;border-style:dashed}
   @media(max-width:650px){.topbar{align-items:stretch;flex-direction:column;gap:9px}.top-actions{justify-content:flex-start;flex-wrap:wrap}.top-actions .btn,.account-menu>summary{font-size:11px;padding:6px 8px}.account-menu{margin-left:auto}.datebar{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;padding:6px}.datebar .date-title{font-size:15px}.datebar #prevDay,.datebar #nextDay{width:34px;height:36px}.datebar .date-heading{gap:4px}.datebar #todayBtn{padding:4px 7px;font-size:10px}}
   @media(pointer:coarse){.calendar-drag-handle{flex-basis:28px;width:28px;min-height:36px}}
+  .datebar .date-calendar-link{appearance:none;border:0;background:transparent;color:inherit;font-family:inherit;font-weight:800;padding:6px 0;cursor:pointer;min-height:34px;border-radius:6px;max-width:100%}
+  .datebar .date-calendar-link:hover{color:#315f9d}
+  .datebar .date-calendar-link:focus-visible{outline:2px solid #86a9e9;outline-offset:3px}
+  .datebar .date-calendar-link::after{content:"";display:inline-block;width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-left:6px;vertical-align:3px;opacity:.55}
+  .calendar-panel{scroll-margin-top:12px}
+  @media(max-width:380px){.datebar .date-calendar-link{font-size:clamp(12px,3.7vw,15px);letter-spacing:-.055em}.datebar .date-calendar-link::after{margin-left:4px}}
 </style>
 </head>
 <body>
@@ -274,7 +280,7 @@
   </section>
   <section class="datebar">
     <button class="btn date-arrow" id="prevDay" aria-label="이전 날짜">‹</button>
-    <div class="date-heading"><div class="date-title" id="dateTitle"></div><button class="btn" id="todayBtn">오늘</button></div>
+    <div class="date-heading"><button type="button" class="date-title date-calendar-link" id="dateTitle" aria-controls="achievementCalendar" aria-label="달력으로 이동" title="달력으로 이동"></button><button class="btn" id="todayBtn">오늘</button></div>
     <button class="btn date-arrow" id="nextDay" aria-label="다음 날짜">›</button>
   </section>
 
@@ -580,7 +586,9 @@
   function codeFor(arr){return lettersFor(arr)||'—';}
   function updateDateHeader(){
     const d=new Date(selectedDate+'T12:00:00');
-    $('#dateTitle').textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+    const title=$('#dateTitle');
+    title.textContent=d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+    title.setAttribute('aria-label',title.textContent+' · 달력으로 이동');
   }
   function render(){
     achievementMonth = new Date(selectedDate + 'T12:00:00');
@@ -1240,6 +1248,14 @@
   });
 
   $('#prevDay').addEventListener('click',()=>changeDay(-1)); $('#nextDay').addEventListener('click',()=>changeDay(1));
+  $('#dateTitle').addEventListener('click',()=>{
+    const date=new Date(selectedDate+'T12:00:00');
+    if(achievementMonth.getFullYear()!==date.getFullYear()||achievementMonth.getMonth()!==date.getMonth()){
+      achievementMonth=date;
+      renderAchievements();
+    }
+    document.querySelector('[data-dashboard-block="calendar"]')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  });
   $('#todayBtn').addEventListener('click',()=>{selectedDate=localDateKey(new Date());render();});
   $('#achievementPrev').addEventListener('click',()=>shiftAchievementMonth(-1));
   $('#achievementNext').addEventListener('click',()=>shiftAchievementMonth(1));
