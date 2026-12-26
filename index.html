@@ -220,6 +220,27 @@
   .summaryline .open-btn{flex:0 0 auto;white-space:nowrap}
   #clearSomedayDone:disabled{opacity:.45;cursor:default}
   @media(max-width:380px){.calendar-panel .achievement-month-nav{gap:4px}.calendar-panel .achievement-month-nav strong{min-width:0;font-size:13px;white-space:nowrap}.calendar-panel .achievement-month-nav button{width:28px;height:30px}}
+  /* Compact account actions and balanced daily navigation */
+  .topbar{align-items:center;gap:12px;margin-bottom:16px}
+  .top-actions{align-items:center;gap:6px;min-width:0}
+  .top-actions .btn{white-space:nowrap;padding:6px 9px;font-size:12px}
+  .top-actions #syncStatus{font-size:10px;max-width:100%;white-space:normal}
+  .account-menu{position:relative;flex:0 0 auto}
+  .account-menu>summary{list-style:none;display:flex;align-items:center;gap:5px;white-space:nowrap;border:1px solid var(--line);border-radius:9px;background:#fff;padding:7px 10px;font-size:12px}
+  .account-menu>summary::-webkit-details-marker{display:none}
+  .account-menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:150px;display:grid;gap:5px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #17203318}
+  .account-menu-pop .btn{text-align:left}
+  .top-actions [hidden]{display:none!important}
+  .datebar{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:14px}
+  .datebar .date-heading{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;width:auto;flex-wrap:wrap}
+  .datebar .date-title{width:auto;margin:0;font-size:18px;line-height:1.3;text-align:center;letter-spacing:-.04em;white-space:nowrap}
+  .datebar #prevDay,.datebar #nextDay{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:9px;font-size:26px;line-height:1}
+  .datebar #todayBtn{height:auto;padding:5px 9px;border:0;background:var(--blue-soft);color:#315f9d;font-size:11px;white-space:nowrap}
+  .calendar-drag-handle{display:grid;place-items:center;flex:0 0 23px;width:23px;min-height:30px;padding:0;border:0;background:transparent;color:#98a2b3;font-size:19px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .calendar-drag-handle:active{cursor:grabbing;color:var(--blue)}
+  .calendar-note-item.dragging{opacity:.55;background:#edf4ff;border-style:dashed}
+  @media(max-width:650px){.topbar{align-items:stretch;flex-direction:column;gap:9px}.top-actions{justify-content:flex-start;flex-wrap:wrap}.top-actions .btn,.account-menu>summary{font-size:11px;padding:6px 8px}.account-menu{margin-left:auto}.datebar{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;padding:6px}.datebar .date-title{font-size:15px}.datebar #prevDay,.datebar #nextDay{width:34px;height:36px}.datebar .date-heading{gap:4px}.datebar #todayBtn{padding:4px 7px;font-size:10px}}
+  @media(pointer:coarse){.calendar-drag-handle{flex-basis:28px;width:28px;min-height:36px}}
 </style>
 </head>
 <body>
@@ -233,10 +254,12 @@
       <a class="btn subtle" style="text-decoration:none;display:inline-flex;align-items:center" href="./personal-hub.html?v=048">Personal Hub ↗</a>
       <span id="syncStatus" class="tag" style="background:#fff5e4;color:#946200">로그인 필요</span>
       <button class="btn primary" id="loginBtn">클라우드 로그인</button>
-      <button class="btn subtle" id="logoutBtn" hidden>로그아웃</button>
-      <button class="btn subtle" id="exportBtn">백업 저장</button>
-      <button class="btn subtle" id="importBtn">백업 불러오기</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <details class="account-menu"><summary aria-label="계정 및 백업 관리">관리 <span aria-hidden="true">⋯</span></summary><div class="account-menu-pop">
+        <button class="btn subtle" id="logoutBtn" hidden>로그아웃</button>
+        <button class="btn subtle" id="exportBtn">백업 저장</button>
+        <button class="btn subtle" id="importBtn">백업 불러오기</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div></details>
     </div>
   </header>
 
@@ -250,11 +273,9 @@
     <p class="helper">이메일로 전송된 로그인 링크를 같은 기기에서 여세요. 로그인 전에도 이 기기에서는 기존처럼 이용할 수 있습니다.</p>
   </section>
   <section class="datebar">
-    <div class="date-heading">
-      <button class="btn" id="prevDay" aria-label="이전 날짜">←</button>
-      <div class="date-title" id="dateTitle"></div>
-    </div>
-    <div class="date-controls"><button class="btn" id="todayBtn">오늘</button><button class="btn" id="nextDay" aria-label="다음 날짜">→</button></div>
+    <button class="btn date-arrow" id="prevDay" aria-label="이전 날짜">‹</button>
+    <div class="date-heading"><div class="date-title" id="dateTitle"></div><button class="btn" id="todayBtn">오늘</button></div>
+    <button class="btn date-arrow" id="nextDay" aria-label="다음 날짜">›</button>
   </section>
 
   <section class="progress-card">
@@ -649,7 +670,7 @@
     $('#calendarNoteDate').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+' 일정 및 메모';
     const items=notesForDate(date);
     $('#calendarNoteCount').textContent=items.length?`총 ${items.length}건`:'기록 없음';
-    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}"><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="일정 및 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="일정 및 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 일정이나 메모가 없습니다.</li>';
+    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}" data-calendar-sort-id="${esc(item.id)}"><button type="button" class="calendar-drag-handle" aria-label="일정 순서 변경. 방향키로 이동" title="끌어서 순서 변경">⠿</button><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="일정 및 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="일정 및 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 일정이나 메모가 없습니다.</li>';
   }
   function renderTodos(d){
     const list=$('#todoList');
@@ -1059,6 +1080,76 @@
   document.addEventListener('pointercancel',e=>finishSomedayTouch(e,false));
   somedayList.addEventListener('lostpointercapture',e=>finishSomedayTouch(e,false));
   somedayList.addEventListener('contextmenu',e=>{if(e.target.closest('.someday-drag-handle'))e.preventDefault();});
+
+  // Calendar order is saved to both date-specific views, retaining the original objects.
+  function reorderCalendarNotes(date,ids){
+    const notes=notesForDate(date),byId=new Map(notes.map(n=>[n.id,n]));
+    if(ids.length!==notes.length||new Set(ids).size!==ids.length||ids.some(id=>!byId.has(id)))return false;
+    if(ids.every((id,i)=>notes[i].id===id))return false;
+    state.calendarNotes[date]=ids.map(id=>byId.get(id));
+    const todos=state.days[date]?.todos;
+    if(Array.isArray(todos)){
+      const linked=new Map(todos.filter(t=>byId.has(t.id)).map(t=>[t.id,t]));
+      const sorted=ids.filter(id=>linked.has(id)).map(id=>linked.get(id));
+      let i=0;
+      state.days[date].todos=todos.map(t=>linked.has(t.id)?sorted[i++]:t);
+    }
+    return true;
+  }
+  const calendarSortList=$('#calendarNoteList');
+  let calendarDrag=null;
+  function calendarSortRows(){return [...calendarSortList.querySelectorAll('[data-calendar-sort-id]')];}
+  function calendarSortMove(){
+    const t=calendarDrag;if(!t||!t.active||!calendarSortList.contains(t.item))return;
+    const bounds=calendarSortList.getBoundingClientRect();
+    if(t.x<bounds.left-24||t.x>bounds.right+24)return;
+    const before=calendarSortRows().filter(row=>row!==t.item).find(row=>{const r=row.getBoundingClientRect();return t.y<r.top+r.height/2;})||null;
+    if(t.item.nextElementSibling!==before)calendarSortList.insertBefore(t.item,before);
+  }
+  function calendarSortScroll(){
+    const t=calendarDrag;if(!t||!t.active)return;
+    const r=calendarSortList.getBoundingClientRect(),vh=window.innerHeight;
+    const speed=t.y<72&&r.top<72?-Math.ceil((72-Math.max(0,t.y))/5):t.y>vh-72&&r.bottom>vh-72?Math.ceil((Math.min(vh,t.y)-vh+72)/5):0;
+    if(speed){window.scrollBy(0,speed);calendarSortMove();}
+    t.frame=requestAnimationFrame(calendarSortScroll);
+  }
+  function finishCalendarSort(e,commit){
+    const t=calendarDrag;if(!t||t.id!==e.pointerId)return;
+    calendarDrag=null;if(t.frame!==null)cancelAnimationFrame(t.frame);
+    try{if(calendarSortList.hasPointerCapture(t.id))calendarSortList.releasePointerCapture(t.id);}catch(err){}
+    t.item.classList.remove('dragging');
+    if(!t.active)return;
+    if(commit&&t.date===selectedDate&&calendarSortList.contains(t.item)&&reorderCalendarNotes(t.date,calendarSortRows().map(row=>row.dataset.calendarSortId))){
+      save();renderCalendarNotes();renderTodos(day());showToast('일정 및 메모 순서를 저장했습니다.');
+    }else renderCalendarNotes();
+  }
+  calendarSortList.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('.calendar-drag-handle');
+    if(!handle||e.button!==0||e.isPrimary===false||calendarDrag)return;
+    const item=handle.closest('[data-calendar-sort-id]');if(!item)return;
+    e.preventDefault();
+    calendarDrag={id:e.pointerId,item,date:selectedDate,x:e.clientX,y:e.clientY,startY:e.clientY,active:false,frame:null};
+    try{calendarSortList.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  document.addEventListener('pointermove',e=>{
+    const t=calendarDrag;if(!t||t.id!==e.pointerId)return;
+    if(t.date!==selectedDate||!calendarSortList.contains(t.item)){finishCalendarSort(e,false);return;}
+    e.preventDefault();t.x=e.clientX;t.y=e.clientY;
+    if(!t.active){if(Math.abs(t.y-t.startY)<5)return;t.active=true;t.item.classList.add('dragging');t.frame=requestAnimationFrame(calendarSortScroll);}
+    calendarSortMove();
+  },{passive:false});
+  document.addEventListener('pointerup',e=>finishCalendarSort(e,true));
+  document.addEventListener('pointercancel',e=>finishCalendarSort(e,false));
+  calendarSortList.addEventListener('lostpointercapture',e=>finishCalendarSort(e,false));
+  calendarSortList.addEventListener('contextmenu',e=>{if(e.target.closest('.calendar-drag-handle'))e.preventDefault();});
+  calendarSortList.addEventListener('keydown',e=>{
+    const handle=e.target.closest('.calendar-drag-handle');if(!handle||!['ArrowUp','ArrowDown'].includes(e.key)||calendarDrag)return;
+    e.preventDefault();
+    const id=handle.closest('[data-calendar-sort-id]').dataset.calendarSortId,ids=calendarSortRows().map(row=>row.dataset.calendarSortId),i=ids.indexOf(id),j=i+(e.key==='ArrowUp'?-1:1);
+    if(i<0||j<0||j>=ids.length)return;
+    [ids[i],ids[j]]=[ids[j],ids[i]];
+    if(reorderCalendarNotes(selectedDate,ids)){save();renderCalendarNotes();renderTodos(day());calendarSortRows().find(row=>row.dataset.calendarSortId===id)?.querySelector('.calendar-drag-handle')?.focus();showToast('일정 및 메모 순서를 저장했습니다.');}
+  });
 
   function applyDashboardLayout(){
     const layout=$('#dashboardLayout');
