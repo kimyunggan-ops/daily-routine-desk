@@ -166,6 +166,8 @@
   .calendar-panel .calendar-note-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid #edf0f4;border-radius:8px;background:#fcfdff}
   .calendar-panel .calendar-note-item input{width:15px;height:15px;accent-color:var(--green);flex:0 0 auto}
   .calendar-panel .calendar-note-text{flex:1;min-width:0;font-size:11px;color:#475467;overflow-wrap:anywhere}
+  .calendar-panel [data-calendar-edit-trigger]{cursor:text;border-radius:5px}
+  .calendar-panel .calendar-note-edit{flex:1;min-width:0;width:0;font-size:inherit}
   .calendar-panel .calendar-note-item.done .calendar-note-text{text-decoration:line-through;color:#9aa3b2}
   .calendar-panel .calendar-note-delete{border:0;background:transparent;color:#9aa3b2;font-size:16px;padding:0 3px;line-height:1}
   .calendar-panel .calendar-note-empty{padding:8px 4px;text-align:center;font-size:10px;color:#a0a8b5}
@@ -678,7 +680,7 @@
     $('#calendarNoteDate').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+' 일정 및 메모';
     const items=notesForDate(date);
     $('#calendarNoteCount').textContent=items.length?`총 ${items.length}건`:'기록 없음';
-    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}" data-calendar-sort-id="${esc(item.id)}"><button type="button" class="calendar-drag-handle" aria-label="일정 순서 변경. 방향키로 이동" title="끌어서 순서 변경">⠿</button><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="일정 및 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="일정 및 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 일정이나 메모가 없습니다.</li>';
+    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}" data-calendar-sort-id="${esc(item.id)}"><button type="button" class="calendar-drag-handle" aria-label="일정 순서 변경. 방향키로 이동" title="끌어서 순서 변경">⠿</button><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="일정 및 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text" data-calendar-edit-trigger tabindex="0" role="button" title="클릭해서 수정" aria-label="일정 수정: ${esc(item.text)}">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="일정 및 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 일정이나 메모가 없습니다.</li>';
   }
   function renderTodos(d){
     const list=$('#todoList');
@@ -1105,6 +1107,39 @@
     return true;
   }
   const calendarSortList=$('#calendarNoteList');
+  function beginCalendarEdit(node){
+    const date=selectedDate,id=node.closest('[data-calendar-sort-id]').dataset.calendarSortId;
+    const note=notesForDate(date).find(n=>n.id===id);
+    if(!note)return;
+    const input=document.createElement('input');
+    input.type='text';input.className='field calendar-note-edit';input.maxLength=160;
+    input.value=note.text;input.dataset.calendarEdit=id;input.dataset.date=date;
+    input.setAttribute('aria-label','일정 및 메모 수정');
+    node.replaceWith(input);input.focus();input.setSelectionRange(input.value.length,input.value.length);
+  }
+  calendarSortList.addEventListener('click',e=>{
+    const node=e.target.closest('[data-calendar-edit-trigger]');if(node)beginCalendarEdit(node);
+  });
+  calendarSortList.addEventListener('keydown',e=>{
+    const node=e.target.closest('[data-calendar-edit-trigger]');
+    if(node&&(e.key==='Enter'||e.key===' ')){e.preventDefault();beginCalendarEdit(node);return;}
+    const input=e.target.closest('[data-calendar-edit]');
+    if(!input||e.isComposing||e.keyCode===229)return;
+    if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();if(e.key==='Escape')input.dataset.cancel='true';input.blur();}
+  });
+  calendarSortList.addEventListener('focusout',e=>{
+    const input=e.target.closest('[data-calendar-edit]');if(!input||!input.isConnected)return;
+    const date=input.dataset.date,id=input.dataset.calendarEdit,next=input.value.trim();
+    const note=notesForDate(date).find(n=>n.id===id);
+    if(note&&next&&next!==note.text&&input.dataset.cancel!=='true'){
+      note.text=next;
+      const linked=state.days[date]?.todos?.find(t=>t.id===id);
+      if(linked)linked.text=next;
+      save();renderTodos(day());showToast('일정 및 메모를 수정했습니다.');
+    }
+    renderCalendarNotes();
+  });
+
   let calendarDrag=null;
   function calendarSortRows(){return [...calendarSortList.querySelectorAll('[data-calendar-sort-id]')];}
   function calendarSortMove(){
