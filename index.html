@@ -281,6 +281,15 @@
   .calendar-panel .has-drinking-record .calendar-day-number{transform:translateY(-6px)}
   .calendar-panel .drinking-legend{margin-right:auto;white-space:nowrap;font-size:10px}
   @media(max-width:650px){.calendar-panel .calendar-drinking-marker{font-size:12px;bottom:2px}.calendar-panel .has-drinking-record .calendar-day-number{transform:translateY(-5px)}}
+  .google-task-row{border-color:#e0ebe7!important;background:#fcfdff!important}
+  .google-task-row .check{flex:0 0 auto;margin:0}
+  .calendar-panel .google-task-row .check{margin-left:0}
+  .gc-task-content{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+  .gc-task-detail{font-size:10px;color:#237869;line-height:1.4}
+  .google-task-row.done .gc-task-detail{color:#9aa3b2}
+  .gc-task-action{border:0;background:transparent;color:#64748b;font-size:11px;white-space:nowrap;padding:7px 4px;cursor:pointer}
+  .google-task-row .todo-text,.google-task-row .calendar-note-text{display:block;line-height:1.45;overflow-wrap:anywhere}
+  .google-calendar-view #gcEvents[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -368,7 +377,7 @@
     <div class="calendar-note-head"><strong id="calendarNoteDate"></strong><span id="calendarNoteCount"></span></div>
     <form class="calendar-note-form" id="calendarNoteForm"><input class="field" id="calendarNoteInput" maxlength="160" placeholder="일정 또는 메모 입력" autocomplete="off"><button class="btn primary" type="submit">추가</button></form>
     <ul class="calendar-note-list" id="calendarNoteList"></ul>
-    <section class="google-calendar-view" aria-label="Google Calendar 일정"><ul class="google-calendar-events" id="gcEvents" aria-label="선택한 날짜의 Google 일정"></ul><div class="google-calendar-head"><button type="button" class="open-btn" id="gcAdd" hidden>+ Google 일정</button><span id="gcStatus" role="status">연결 확인 중</span></div><details class="gc-settings"><summary>Google 캘린더 연결 관리</summary><div class="google-calendar-actions"><button type="button" class="open-btn" id="gcConnect" disabled>연결하기</button><button type="button" class="open-btn" id="gcRefresh" hidden>새로고침</button><button type="button" class="open-btn" id="gcDisconnect" hidden>연결 해제</button></div><p id="gcDisclosure" class="panel-desc">기본 캘린더의 일정 제목과 시간을 표시합니다. 편집 권한을 승인하면 Google 원본 일정에 직접 반영됩니다. 기존 Life OS 메모는 별도로 유지합니다. Google 인증 정보는 Supabase 서버에 암호화해 보관합니다.</p></details><span class="gc-legend" id="gcLegend" hidden>● Google 일정</span></section><dialog id="gcEditor" class="gc-editor"><form id="gcEditForm"><strong id="gcEditorTitle">Google 일정 추가</strong><label>제목<input class="field" id="gcTitle" required maxlength="500"></label><label class="gc-check"><input type="checkbox" id="gcAllDay"> 종일</label><label>시작<input class="field" id="gcStart" required type="datetime-local"></label><label>종료<input class="field" id="gcEnd" required type="datetime-local"></label><small id="gcEditorHint">한국 시간 기준</small><div class="google-calendar-actions"><button class="btn primary" id="gcSave" type="submit">저장</button><button class="btn" id="gcCancel" type="button">취소</button></div><p id="gcEditStatus" role="status"></p></form></dialog>
+    <section class="google-calendar-view" aria-label="Google Calendar 일정"><ul class="google-calendar-events" id="gcEvents" aria-label="선택한 날짜의 Google 일정"></ul><div class="google-calendar-head"><button type="button" class="open-btn" id="gcAdd" hidden>+ Google 일정</button><span id="gcStatus" role="status">연결 확인 중</span></div><details class="gc-settings"><summary>Google 캘린더 연결 관리</summary><div class="google-calendar-actions"><button type="button" class="open-btn" id="gcConnect" disabled>연결하기</button><button type="button" class="open-btn" id="gcRefresh" hidden>새로고침</button><button type="button" class="open-btn" id="gcDisconnect" hidden>연결 해제</button></div><p id="gcDisclosure" class="panel-desc">Google 일정은 달력과 오늘 할 일에 함께 표시됩니다. 완료 상태는 Life OS에만 저장합니다. 완료 항목 정리는 Google 원본을 삭제하지 않습니다. 기존 메모와 Google 일정은 자동 병합하지 않습니다. Google 인증 정보는 Supabase 서버에 암호화해 보관합니다.</p></details><span class="gc-legend" id="gcLegend" hidden>● Google 일정</span></section><dialog id="gcEditor" class="gc-editor"><form id="gcEditForm"><strong id="gcEditorTitle">Google 일정 추가</strong><label>제목<input class="field" id="gcTitle" required maxlength="500"></label><label class="gc-check"><input type="checkbox" id="gcAllDay"> 종일</label><label>시작<input class="field" id="gcStart" required type="datetime-local"></label><label>종료<input class="field" id="gcEnd" required type="datetime-local"></label><small id="gcEditorHint">한국 시간 기준</small><div class="google-calendar-actions"><button class="btn primary" id="gcSave" type="submit">저장</button><button class="btn" id="gcCancel" type="button">취소</button></div><p id="gcEditStatus" role="status"></p></form></dialog>
   </section>
 </section>
 <section class="panel dashboard-block" data-dashboard-block="todo">
@@ -454,6 +463,47 @@
   function hasDrinkingRecord(date,localNotes,googleEvents){
     return localNotes.some(n=>isDrinkingRecord(n.text))||googleEvents.some(e=>isDrinkingRecord(e.title)&&gcOccurs(e,date));
   }
+  // Google events stay virtual: only completion/visibility metadata is saved in the existing daily record.
+  function gcSelectedEvents(){
+    return cloudUser&&gc.uid===cloudUser.id&&gc.connected&&gc.month===selectedDate.slice(0,7)?gc.items.filter(e=>gcOccurs(e,selectedDate)):[];
+  }
+  function gcTaskKey(e){return 'g:'+String(e.id);}
+  function gcTaskMeta(d,e){const m=d?.googleTasks;return m&&typeof m==='object'&&Object.prototype.hasOwnProperty.call(m,gcTaskKey(e))?m[gcTaskKey(e)]||{}:{};}
+  function gcSetTaskMeta(d,e,done,hidden=false){
+    if(!d.googleTasks||typeof d.googleTasks!=='object'||Array.isArray(d.googleTasks))d.googleTasks={};
+    const k=gcTaskKey(e);
+    if(done)d.googleTasks[k]={done:true,hidden:!!hidden};
+    else delete d.googleTasks[k];
+  }
+  function gcTaskRow(e,d,where){
+    const meta=gcTaskMeta(d,e),calendar=where==='calendar';
+    const li=document.createElement('li');li.className=(calendar?'calendar-note-item':'todo-item')+' google-task-row'+(meta.done?' done':'');li.dataset.gcTaskRow='1';
+    const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=!!meta.done;check.dataset.gcTaskCheck=e.id;check.setAttribute('aria-label',e.title+' 완료');
+    const content=document.createElement('div');content.className='gc-task-content';
+    const title=document.createElement('span');title.className=calendar?'calendar-note-text':'todo-text';title.textContent=e.title;
+    const detail=document.createElement('small');detail.className='gc-task-detail';detail.textContent=gcTimeLabel(e,selectedDate)+' · Google';
+    content.append(title,detail);li.append(check,content);
+    if(gc.writable&&e.editable){
+      const edit=document.createElement('button');edit.type='button';edit.className='gc-task-action';edit.textContent='수정';edit.disabled=gc.busy;edit.addEventListener('click',()=>gcOpenEditor(e));li.append(edit);
+      if(calendar){const del=document.createElement('button');del.type='button';del.className='gc-task-action';del.textContent='삭제';del.disabled=gc.busy;del.addEventListener('click',()=>gcDelete(e));li.append(del);}
+    }
+    return li;
+  }
+  function gcRenderTasks(where){
+    const d=state.days[selectedDate]||{},events=gcSelectedEvents(),calendar=where==='calendar';
+    const list=$(calendar?'#calendarNoteList':'#todoList');
+    list.querySelectorAll('[data-gc-task-row]').forEach(n=>n.remove());
+    const visible=calendar?events:events.filter(e=>!gcTaskMeta(d,e).hidden);
+    const local=calendar?(Array.isArray(state.calendarNotes?.[selectedDate])?state.calendarNotes[selectedDate]:[]):(Array.isArray(d.todos)?d.todos:[]);
+    const emptySelector=calendar?'.calendar-note-empty':'.empty';
+    if(visible.length)list.querySelectorAll(emptySelector).forEach(n=>n.remove());
+    for(const e of visible)list.append(gcTaskRow(e,d,where));
+    if(!local.length&&!visible.length&&!list.querySelector(emptySelector)){
+      const li=document.createElement('li');li.className=emptySelector.slice(1);li.textContent=calendar?'이 날짜에 등록된 일정이나 메모가 없습니다.':'오늘 등록된 할 일이 없습니다.';list.append(li);
+    }
+    if(calendar){const count=local.length+visible.length;$('#calendarNoteCount').textContent=count?'총 '+count+'건':'기록 없음';}
+    else{const done=local.filter(t=>t.done).length+visible.filter(e=>gcTaskMeta(d,e).done).length;$('#todoSummary').textContent='할 일 '+(local.length+visible.length)+'개 · 완료 '+done+'개';}
+  }
   function gcRender(){
     const active=!!cloudUser&&gc.uid===cloudUser.id;
     const connected=active&&gc.connected;
@@ -465,11 +515,8 @@
     $('#gcRefresh').hidden=!connected;$('#gcRefresh').disabled=gc.busy;
     $('#gcDisconnect').hidden=!connected;$('#gcDisconnect').disabled=gc.busy;
     $('#gcLegend').hidden=!connected;
-    const list=$('#gcEvents');list.replaceChildren();
-    const current=connected&&gc.month===selectedDate.slice(0,7);
-    const events=current?gc.items.filter(e=>gcOccurs(e,selectedDate)):[];
-    if(connected&&!events.length){const li=document.createElement('li');li.className='gc-empty';li.textContent=gc.pending?'일정 조회 중…':current?'선택한 날짜에 Google 일정이 없습니다.':'날짜를 선택하거나 새로고침하세요.';list.append(li);}
-    for(const e of events){const li=document.createElement('li'),time=document.createElement('time'),title=document.createElement('span');time.textContent=gcTimeLabel(e,selectedDate);title.textContent=e.title;li.append(time,title);if(gc.writable&&e.editable){for(const [label,fn] of [['수정',()=>gcOpenEditor(e)],['삭제',()=>gcDelete(e)]]){const b=document.createElement('button');b.type='button';b.className='gc-row-action';b.textContent=label;b.disabled=gc.busy;b.addEventListener('click',fn);li.append(b);}}list.append(li);}
+    $('#gcEvents').replaceChildren();$('#gcEvents').hidden=true;
+    gcRenderTasks('calendar');gcRenderTasks('todo');
     for(const btn of document.querySelectorAll('#achievementCalendar [data-ach-date]')){
       const date=btn.dataset.achDate;
       const googleEvents=connected&&gc.month===date.slice(0,7)?gc.items:[];
@@ -861,7 +908,7 @@
     const list=$('#todoList');
     if(!d.todos.length)list.innerHTML='<li class="empty">오늘 등록된 할 일이 없습니다.</li>';
     else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}" data-todo-id="${esc(t.id)}"><button type="button" class="todo-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="할 일 순서 변경">⠿</button><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-todo-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
-    const done=d.todos.filter(t=>t.done).length; $('#todoSummary').textContent=`할 일 ${d.todos.length}개 · 완료 ${done}개`;
+    gcRenderTasks('todo');
   }
   function beginTodoEdit(textNode){
     const item=textNode.closest('[data-todo-id]');
@@ -992,6 +1039,10 @@
     const el=e.target; const d=day();
     if(el.matches('[data-study]')){d.study[el.dataset.study]=el.checked;save();updateProgress(d);}
     else if(el.matches('[data-set][data-exercise]')){d.workouts[Number(el.dataset.set)][Number(el.dataset.exercise)]=el.checked;save();render();}
+    else if(el.matches('[data-gc-task-check]')){
+      const event=gcSelectedEvents().find(x=>x.id===el.dataset.gcTaskCheck);
+      if(event){gcSetTaskMeta(d,event,el.checked);save();gcRenderTasks('calendar');gcRenderTasks('todo');}
+    }
     else if(el.matches('[data-todo-check]')){
       const t=d.todos.find(x=>x.id===el.dataset.todoCheck);
       if(t)t.done=el.checked;
@@ -1477,6 +1528,8 @@
   });
   $('#clearDone').addEventListener('click',()=>{
     const d=day();
+    // Clearing a completed Google item hides it from today's list only.
+    for(const event of gcSelectedEvents())if(gcTaskMeta(d,event).done)gcSetTaskMeta(d,event,true,true);
     const completedIds=new Set(d.todos.filter(t=>t.done).map(t=>t.id));
     d.todos=d.todos.filter(t=>!t.done);
     if(state.calendarNotes?.[selectedDate])state.calendarNotes[selectedDate]=state.calendarNotes[selectedDate].filter(note=>!completedIds.has(note.id));
