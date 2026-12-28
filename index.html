@@ -841,7 +841,7 @@
   });
   document.addEventListener('click',e=>{
     const el=e.target.closest('button'); if(!el)return;
-    if(el.dataset.open){let url=state.links[el.dataset.open]||'';if(el.dataset.open==='formula'){url='https://kimyunggan-ops.github.io/daily-routine-desk/herbal_formula_master.html?v=11';state.links.formula=url;save();$('#formulaUrl').value=url;}if(url){window.open(url,'_blank','noopener');}else{$('#settings').open=true;$('#formulaUrl').focus();showToast('먼저 바로가기 주소를 입력해 주세요.');}}
+    if(el.dataset.open){let url=state.links[el.dataset.open]||'';if(el.dataset.open==='formula'){url='https://kimyunggan-ops.github.io/daily-routine-desk/herbal_formula_master.html?v=12&start=daily';state.links.formula=url;save();$('#formulaUrl').value=url;}if(url){window.open(url,'_blank','noopener');}else{$('#settings').open=true;$('#formulaUrl').focus();showToast('먼저 바로가기 주소를 입력해 주세요.');}}
     if(el.dataset.todoDelete){
       const d=day(),id=el.dataset.todoDelete;
       d.todos=d.todos.filter(t=>t.id!==id);
