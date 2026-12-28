@@ -368,7 +368,10 @@ function makeHerbQuestion(h){let actions=unique(DATA.herbs.map(x=>x.action));ret
 function makeLineageQuestion(r){const answer=`추가: ${r.added.length?r.added.join(' · '):'없음'} / 제외: ${r.removed.length?r.removed.join(' · '):'없음'}`;const candidates=shuffle(RELATIONS.filter(x=>x.base!==r.base||x.target!==r.target)).slice(0,3).map(x=>`추가: ${x.added.length?x.added.join(' · '):'없음'} / 제외: ${x.removed.length?x.removed.join(' · '):'없음'}`);return {qid:`lineage-${r.base}-${r.target}`,type:'lineage',relation:r,prompt:`<b>${esc(r.base)}</b>에서 <b>${esc(r.target)}</b>으로 비교할 때, 구성 변화는?`,clue:[`${r.kind} 비교`],correct:answer,options:shuffle([answer,...candidates]),explain:r.why};}
 // Expose a simple no-framework save/reset facility for the user's local copy.
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&quiz){quiz=null;render();}});
-render();
+if(new URLSearchParams(window.location.search).get('start')==='daily'){
+ startQuiz('daily',10);
+ requestAnimationFrame(()=>$('#main').scrollIntoView({block:'start'}));
+}else{render();}
 initCloud();
 </script>
 </body></html>
