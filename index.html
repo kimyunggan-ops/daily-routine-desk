@@ -262,6 +262,19 @@
   .google-calendar-events .gc-empty{border:0;background:transparent;color:#8993a3;padding:4px 0;font-size:11px}
   .gc-legend{display:block;font-size:10px;color:#237869;text-align:right}
   .calendar-panel .achievement-day.has-google-event::before{content:"";position:absolute;left:5px;bottom:5px;width:5px;height:5px;border-radius:50%;background:#1f9b85;box-shadow:0 0 0 1px #fff}
+  .google-calendar-view{margin-top:5px;padding-top:0;border-top:0}
+  .google-calendar-events li{align-items:center;gap:7px}
+  .google-calendar-events li span{flex:1}
+  .google-calendar-events .gc-row-action{border:0;background:transparent;color:#315f9d;font-size:11px;white-space:nowrap;padding:7px 4px;cursor:pointer}
+  .gc-settings{margin-top:8px;color:#64748b;font-size:11px}
+  .gc-settings summary{cursor:pointer}
+  .gc-editor{border:1px solid #dce4ef;border-radius:16px;padding:18px;width:min(440px,92vw);max-width:92vw;color:#344054;background:#fff}
+  .gc-editor::backdrop{background:#15223870}
+  .gc-editor form{display:grid;gap:12px}
+  .gc-editor label{display:grid;gap:4px;font-size:13px}
+  .gc-editor .gc-check{display:flex;align-items:center;gap:7px}
+  .gc-editor .field{width:100%;box-sizing:border-box;font-size:16px}
+  #gcEditStatus{margin:0;font-size:12px;color:#b45309}
 </style>
 </head>
 <body>
@@ -349,7 +362,7 @@
     <div class="calendar-note-head"><strong id="calendarNoteDate"></strong><span id="calendarNoteCount"></span></div>
     <form class="calendar-note-form" id="calendarNoteForm"><input class="field" id="calendarNoteInput" maxlength="160" placeholder="일정 또는 메모 입력" autocomplete="off"><button class="btn primary" type="submit">추가</button></form>
     <ul class="calendar-note-list" id="calendarNoteList"></ul>
-    <section class="google-calendar-view" aria-label="Google Calendar 읽기 전용"><div class="google-calendar-head"><strong>Google 캘린더</strong><span id="gcStatus" role="status">연결 확인 중</span></div><div class="google-calendar-actions"><button type="button" class="open-btn" id="gcConnect" disabled>연결하기</button><button type="button" class="open-btn" id="gcRefresh" hidden>새로고침</button><button type="button" class="open-btn" id="gcDisconnect" hidden>연결 해제</button></div><p id="gcDisclosure" class="panel-desc">기본 캘린더의 일정 제목과 시간만 읽어 화면에 표시합니다. 원본 일정과 Life OS의 기존 기록은 변경하지 않습니다. Google 인증 정보는 Supabase 서버에 암호화해 보관합니다.</p><ul class="google-calendar-events" id="gcEvents" aria-label="선택한 날짜의 Google 일정"></ul><span class="gc-legend" id="gcLegend" hidden>● Google 일정 (읽기 전용)</span></section>
+    <section class="google-calendar-view" aria-label="Google Calendar 일정"><ul class="google-calendar-events" id="gcEvents" aria-label="선택한 날짜의 Google 일정"></ul><div class="google-calendar-head"><button type="button" class="open-btn" id="gcAdd" hidden>+ Google 일정</button><span id="gcStatus" role="status">연결 확인 중</span></div><details class="gc-settings"><summary>Google 캘린더 연결 관리</summary><div class="google-calendar-actions"><button type="button" class="open-btn" id="gcConnect" disabled>연결하기</button><button type="button" class="open-btn" id="gcRefresh" hidden>새로고침</button><button type="button" class="open-btn" id="gcDisconnect" hidden>연결 해제</button></div><p id="gcDisclosure" class="panel-desc">기본 캘린더의 일정 제목과 시간을 표시합니다. 편집 권한을 승인하면 Google 원본 일정에 직접 반영됩니다. 기존 Life OS 메모는 별도로 유지합니다. Google 인증 정보는 Supabase 서버에 암호화해 보관합니다.</p></details><span class="gc-legend" id="gcLegend" hidden>● Google 일정</span></section><dialog id="gcEditor" class="gc-editor"><form id="gcEditForm"><strong id="gcEditorTitle">Google 일정 추가</strong><label>제목<input class="field" id="gcTitle" required maxlength="500"></label><label class="gc-check"><input type="checkbox" id="gcAllDay"> 종일</label><label>시작<input class="field" id="gcStart" required type="datetime-local"></label><label>종료<input class="field" id="gcEnd" required type="datetime-local"></label><small id="gcEditorHint">한국 시간 기준</small><div class="google-calendar-actions"><button class="btn primary" id="gcSave" type="submit">저장</button><button class="btn" id="gcCancel" type="button">취소</button></div><p id="gcEditStatus" role="status"></p></form></dialog>
   </section>
 </section>
 <section class="panel dashboard-block" data-dashboard-block="todo">
@@ -415,7 +428,7 @@
   let toastTimer;
 
   // Google events are an independent, read-only view. No Google events enter state.days or calendarNotes.
-  const gc={uid:null,connected:false,checked:false,month:null,items:[],last:0,pending:null,seq:0,busy:false,message:''};
+  const gc={uid:null,connected:false,writable:false,checked:false,month:null,items:[],last:0,pending:null,seq:0,busy:false,message:''};
   const gcStateKey='lifeOS.google.oauth.pending.v1';
   const gcDateFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
   const gcTimeFmt=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -427,13 +440,15 @@
   }
   function gcMonthKey(){return achievementMonth.getFullYear()+'-'+String(achievementMonth.getMonth()+1).padStart(2,'0');}
   function gcTimeLabel(e,date){if(e.allDay)return '종일';const start=gcDate(e.start)===date?gcTimeFmt.format(new Date(e.start)):'계속';const end=gcDate(e.end)===date?gcTimeFmt.format(new Date(e.end)):'';return end&&end!==start?start+'–'+end:start;}
-  function gcReset(uid=null){gc.uid=uid;gc.connected=false;gc.checked=false;gc.month=null;gc.items=[];gc.last=0;gc.pending=null;gc.seq++;gc.busy=false;gc.message='';}
+  function gcReset(uid=null){gc.uid=uid;gc.connected=false;gc.writable=false;gc.checked=false;gc.month=null;gc.items=[];gc.last=0;gc.pending=null;gc.seq++;gc.busy=false;gc.message='';}
   function gcRender(){
     const active=!!cloudUser&&gc.uid===cloudUser.id;
     const connected=active&&gc.connected;
-    $('#gcStatus').textContent=active?(gc.message|| (connected?'읽기 전용 연결됨':gc.checked?'연결 전':'연결 확인 중')):'Life OS 로그인 필요';
+    $('#gcStatus').textContent=active?(gc.message|| (connected?(gc.writable?'양방향 연결됨':'읽기 전용 연결됨'):gc.checked?'연결 전':'연결 확인 중')):'Life OS 로그인 필요';
     $('#gcConnect').disabled=!active||gc.busy;
-    $('#gcConnect').textContent=connected?'다시 연결':'연결하기';
+    $('#gcConnect').textContent=connected?(gc.writable?'다시 연결':'편집 권한 연결'):'연결하기';
+    $('#gcAdd').hidden=!connected;$('#gcAdd').disabled=gc.busy;$('#gcAdd').textContent=gc.writable?'+ Google 일정':'+ Google 일정 (권한 연결)';
+    if(active&&!connected&&!gc.busy)document.querySelector('.gc-settings').open=true;
     $('#gcRefresh').hidden=!connected;$('#gcRefresh').disabled=gc.busy;
     $('#gcDisconnect').hidden=!connected;$('#gcDisconnect').disabled=gc.busy;
     $('#gcLegend').hidden=!connected;
@@ -441,7 +456,7 @@
     const current=connected&&gc.month===selectedDate.slice(0,7);
     const events=current?gc.items.filter(e=>gcOccurs(e,selectedDate)):[];
     if(connected&&!events.length){const li=document.createElement('li');li.className='gc-empty';li.textContent=gc.pending?'일정 조회 중…':current?'선택한 날짜에 Google 일정이 없습니다.':'날짜를 선택하거나 새로고침하세요.';list.append(li);}
-    for(const e of events){const li=document.createElement('li'),time=document.createElement('time'),title=document.createElement('span');time.textContent=gcTimeLabel(e,selectedDate);title.textContent=e.title;li.append(time,title);list.append(li);}
+    for(const e of events){const li=document.createElement('li'),time=document.createElement('time'),title=document.createElement('span');time.textContent=gcTimeLabel(e,selectedDate);title.textContent=e.title;li.append(time,title);if(gc.writable&&e.editable){for(const [label,fn] of [['수정',()=>gcOpenEditor(e)],['삭제',()=>gcDelete(e)]]){const b=document.createElement('button');b.type='button';b.className='gc-row-action';b.textContent=label;b.disabled=gc.busy;b.addEventListener('click',fn);li.append(b);}}list.append(li);}
     for(const btn of document.querySelectorAll('#achievementCalendar [data-ach-date]')){
       const has=connected&&gc.month===btn.dataset.achDate.slice(0,7)&&gc.items.some(e=>gcOccurs(e,btn.dataset.achDate));
       btn.classList.toggle('has-google-event',has);
@@ -456,7 +471,7 @@
     if(!response.ok||!result)throw Error(result?.error||'Google Calendar 서버 연결 실패');
     return result;
   }
-  function gcApply(result,month){gc.connected=!!result.connected;gc.checked=true;gc.items=Array.isArray(result.items)?result.items:[];gc.month=gc.connected?month:null;gc.last=Date.now();gc.message=gc.connected?'읽기 전용 · '+gc.items.length+'건 조회':'연결 전';}
+  function gcApply(result,month){gc.connected=!!result.connected;gc.writable=!!result.writable;gc.checked=true;gc.items=Array.isArray(result.items)?result.items:[];gc.month=gc.connected?month:null;gc.last=Date.now();gc.message=gc.connected?(gc.writable?'양방향 · ':'읽기 전용 · ')+gc.items.length+'건 조회':'연결 전';}
   async function gcRefresh(force=false){
     if(!cloudReady||!cloudUser||gc.uid!==cloudUser.id||gc.busy)return;
     const month=gcMonthKey();
@@ -483,9 +498,44 @@
   $('#gcConnect').addEventListener('click',async()=>{
     if(!cloudUser||gc.busy)return;
     const uid=cloudUser.id,seq=++gc.seq;gc.busy=true;gc.pending=null;gc.message='Google 인증 준비 중…';gcRender();
-    try{const r=await gcCall('start');if(seq!==gc.seq)return;const url=new URL(r.url);if(url.origin!=='https://accounts.google.com'||typeof r.state!=='string')throw Error('인증 주소 확인 실패');sessionStorage.setItem(gcStateKey,JSON.stringify({uid,state:r.state}));location.assign(url.href);}
+    try{const r=await gcCall('start',{write:true});if(seq!==gc.seq)return;const url=new URL(r.url);if(url.origin!=='https://accounts.google.com'||typeof r.state!=='string')throw Error('인증 주소 확인 실패');sessionStorage.setItem(gcStateKey,JSON.stringify({uid,state:r.state}));location.assign(url.href);}
     catch(e){if(seq===gc.seq){gc.busy=false;gc.message=e.message;gcRender();}}
   });
+  // Explicit event editing only; local notes and completion records remain unchanged.
+  let gcEditing=null,gcRequestId=null,gcEditorUid=null;
+  const gcClockFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  function gcLocalTime(v){return gcDate(v)+'T'+gcClockFmt.format(new Date(v));}
+  function gcTomorrow(d){const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);}
+  function gcSetType(allDay){$('#gcStart').type=$('#gcEnd').type=allDay?'date':'datetime-local';$('#gcEditorHint').textContent=allDay?'종료일은 포함되지 않습니다. 하루 일정은 다음 날을 선택하세요.':'한국 시간 기준';}
+  function gcOpenEditor(e=null){
+    if(!gc.writable||gc.busy||!cloudUser||gc.uid!==cloudUser.id)return;
+    gcEditing=e;gcEditorUid=gc.uid;gcRequestId=crypto.randomUUID().replace(/-/g,'');$('#gcEditorTitle').textContent=e?'Google 일정 수정':'Google 일정 추가';$('#gcTitle').value=e?.title||'';$('#gcAllDay').checked=!!e?.allDay;gcSetType(!!e?.allDay);
+    $('#gcStart').value=e?(e.allDay?e.start:gcLocalTime(e.start)):selectedDate+'T09:00';$('#gcEnd').value=e?(e.allDay?e.end:gcLocalTime(e.end)):selectedDate+'T10:00';$('#gcEditStatus').textContent='';$('#gcEditor').showModal();
+  }
+  $('#gcAdd').addEventListener('click',()=>{if(gc.writable)gcOpenEditor();else if(confirm('Google 일정 추가·수정·삭제 권한을 연결합니다. 이전에 사용한 동일한 Google 계정을 선택해 주세요.'))$('#gcConnect').click();});
+  $('#gcAllDay').addEventListener('change',()=>{const a=$('#gcStart').value.slice(0,10)||selectedDate,b=$('#gcEnd').value.slice(0,10)||a,allDay=$('#gcAllDay').checked;gcSetType(allDay);$('#gcStart').value=allDay?a:a+'T09:00';$('#gcEnd').value=allDay?(b>a?b:gcTomorrow(a)):b+'T10:00';});
+  $('#gcCancel').addEventListener('click',()=>{if(!gc.busy)$('#gcEditor').close();});
+  $('#gcEditor').addEventListener('cancel',e=>{if(gc.busy)e.preventDefault();});
+  async function gcWrite(action,payload){
+    if(gc.busy||!gc.writable||!cloudUser||gc.uid!==cloudUser.id)throw Error('Google 편집 권한이 필요합니다.');
+    const seq=++gc.seq;gc.busy=true;gc.pending=null;gcRender();$('#gcSave').disabled=true;
+    try{await gcCall(action,payload);if(seq!==gc.seq)throw Error('계정이 변경되었습니다.');gc.last=0;gc.message='Google 일정에 반영됨';}
+    finally{if(seq===gc.seq){gc.busy=false;$('#gcSave').disabled=false;gcRender();}}
+  }
+  $('#gcEditForm').addEventListener('submit',async e=>{
+    e.preventDefault();if(gc.busy||gcEditorUid!==gc.uid)return;
+    const title=$('#gcTitle').value.trim(),start=$('#gcStart').value,end=$('#gcEnd').value,allDay=$('#gcAllDay').checked;
+    if(!title||!start||!end||end<=start){$('#gcEditStatus').textContent='제목과 시작·종료 날짜를 확인하세요.';return;}
+    if(!confirm((gcEditing?'Google 원본 일정을 수정':'Google 캘린더에 새 일정을 추가')+'할까요?'))return;
+    $('#gcEditStatus').textContent='저장 중…';
+    try{await gcWrite(gcEditing?'update':'create',{title,start,end,allDay,...(gcEditing?{id:gcEditing.id,etag:gcEditing.etag}:{requestId:gcRequestId})});$('#gcEditor').close();await gcRefresh(true);}
+    catch(err){$('#gcEditStatus').textContent=err.message+' · 재시도 전 새로고침하여 반영 여부를 확인하세요.';}
+  });
+  async function gcDelete(e){
+    if(!gc.writable||!e.editable||!confirm('Google 원본 일정을 삭제할까요?\n'+e.title+'\nLife OS 메모는 그대로 유지됩니다.'))return;
+    try{await gcWrite('delete',{id:e.id,etag:e.etag});await gcRefresh(true);}
+    catch(err){gc.message=err.message;gcRender();}
+  }
   $('#gcRefresh').addEventListener('click',()=>gcRefresh(true));
   $('#gcDisconnect').addEventListener('click',async()=>{
     if(!gc.connected||gc.busy||!confirm('Google 캘린더 연결을 해제할까요? 원본 일정은 삭제하지 않습니다.'))return;
