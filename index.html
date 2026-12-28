@@ -275,6 +275,12 @@
   .gc-editor .gc-check{display:flex;align-items:center;gap:7px}
   .gc-editor .field{width:100%;box-sizing:border-box;font-size:16px}
   #gcEditStatus{margin:0;font-size:12px;color:#b45309}
+  /* Show explicit drinking records directly on the calendar, preserving both note dots. */
+  .calendar-panel .calendar-drinking-marker{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:14px;line-height:1;pointer-events:none}
+  .calendar-panel .calendar-drinking-marker[hidden]{display:none!important}
+  .calendar-panel .has-drinking-record .calendar-day-number{transform:translateY(-6px)}
+  .calendar-panel .drinking-legend{margin-right:auto;white-space:nowrap;font-size:10px}
+  @media(max-width:650px){.calendar-panel .calendar-drinking-marker{font-size:12px;bottom:2px}.calendar-panel .has-drinking-record .calendar-day-number{transform:translateY(-5px)}}
 </style>
 </head>
 <body>
@@ -356,7 +362,7 @@
   </div>
   <p class="panel-desc calendar-description">날짜를 선택하면 운동·학습 기록과 일정, 할 일을 확인할 수 있습니다.</p>
   <div class="achievement-stats" id="achievementStats"></div><div class="achievement-calendar" id="achievementCalendar"></div>
-  <div class="achievement-legend"><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
+  <div class="achievement-legend"><span class="drinking-legend">🍺 음주 기록</span><span>적음</span><i style="background:#f4f6f9"></i><i style="background:#e6f2fc"></i><i style="background:#c8e3f8"></i><i style="background:#8fc8ed"></i><i style="background:#3977e8"></i><span>많음</span></div>
   <div class="achievement-insight" id="achievementInsight"></div>
   <section class="calendar-note-editor" aria-label="날짜별 일정 및 메모">
     <div class="calendar-note-head"><strong id="calendarNoteDate"></strong><span id="calendarNoteCount"></span></div>
@@ -441,6 +447,13 @@
   function gcMonthKey(){return achievementMonth.getFullYear()+'-'+String(achievementMonth.getMonth()+1).padStart(2,'0');}
   function gcTimeLabel(e,date){if(e.allDay)return '종일';const start=gcDate(e.start)===date?gcTimeFmt.format(new Date(e.start)):'계속';const end=gcDate(e.end)===date?gcTimeFmt.format(new Date(e.end)):'';return end&&end!==start?start+'–'+end:start;}
   function gcReset(uid=null){gc.uid=uid;gc.connected=false;gc.writable=false;gc.checked=false;gc.month=null;gc.items=[];gc.last=0;gc.pending=null;gc.seq++;gc.busy=false;gc.message='';}
+  function isDrinkingRecord(title){
+    const text=String(title??'').normalize('NFKC').replace(/[\uFE0E\uFE0F]/g,'').trim();
+    return /^(?:음주\s*[🍺🍻]*|[🍺🍻]+\s*음주|[🍺🍻]+)$/u.test(text);
+  }
+  function hasDrinkingRecord(date,localNotes,googleEvents){
+    return localNotes.some(n=>isDrinkingRecord(n.text))||googleEvents.some(e=>isDrinkingRecord(e.title)&&gcOccurs(e,date));
+  }
   function gcRender(){
     const active=!!cloudUser&&gc.uid===cloudUser.id;
     const connected=active&&gc.connected;
@@ -458,9 +471,18 @@
     if(connected&&!events.length){const li=document.createElement('li');li.className='gc-empty';li.textContent=gc.pending?'일정 조회 중…':current?'선택한 날짜에 Google 일정이 없습니다.':'날짜를 선택하거나 새로고침하세요.';list.append(li);}
     for(const e of events){const li=document.createElement('li'),time=document.createElement('time'),title=document.createElement('span');time.textContent=gcTimeLabel(e,selectedDate);title.textContent=e.title;li.append(time,title);if(gc.writable&&e.editable){for(const [label,fn] of [['수정',()=>gcOpenEditor(e)],['삭제',()=>gcDelete(e)]]){const b=document.createElement('button');b.type='button';b.className='gc-row-action';b.textContent=label;b.disabled=gc.busy;b.addEventListener('click',fn);li.append(b);}}list.append(li);}
     for(const btn of document.querySelectorAll('#achievementCalendar [data-ach-date]')){
-      const has=connected&&gc.month===btn.dataset.achDate.slice(0,7)&&gc.items.some(e=>gcOccurs(e,btn.dataset.achDate));
+      const date=btn.dataset.achDate;
+      const googleEvents=connected&&gc.month===date.slice(0,7)?gc.items:[];
+      const has=googleEvents.some(e=>gcOccurs(e,date));
+      const localNotes=Array.isArray(state.calendarNotes?.[date])?state.calendarNotes[date]:[];
+      const drinking=hasDrinkingRecord(date,localNotes,googleEvents);
       btn.classList.toggle('has-google-event',has);
-      const label=btn.getAttribute('aria-label')||'';btn.setAttribute('aria-label',label.replace(/ · Google 일정 있음$/,'')+(has?' · Google 일정 있음':''));
+      btn.classList.toggle('has-drinking-record',drinking);
+      const marker=btn.querySelector('.calendar-drinking-marker');if(marker)marker.hidden=!drinking;
+      const label=btn.getAttribute('aria-label')||'';
+      btn.setAttribute('aria-label',label.replace(/ · (?:Google 일정 있음|음주 기록 있음)/g,'')+(has?' · Google 일정 있음':'')+(drinking?' · 음주 기록 있음':''));
+      const title=btn.getAttribute('title')||'';
+      btn.setAttribute('title',title.replace(/ · 음주 기록 있음/g,'')+(drinking?' · 음주 기록 있음':''));
     }
   }
   async function gcCall(action,extra={}){
@@ -800,7 +822,7 @@
       const selected = key === selectedDate ? ' selected' : '';
       const noteCount = Array.isArray(state.calendarNotes?.[key]) ? state.calendarNotes[key].length : 0;
       const noteClass = noteCount ? ' has-calendar-notes' : '';
-      calendarCells.push(`<button class="achievement-day level-${level}${selected}${noteClass}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료 · 일정 및 메모 ${noteCount}건" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17, 일정 및 메모 ${noteCount}건">${dayNumber}</button>`);
+      calendarCells.push(`<button class="achievement-day level-${level}${selected}${noteClass}" data-ach-date="${key}" title="${stats.total}/17 루틴 완료 · 일정 및 메모 ${noteCount}건" aria-label="${month+1}월 ${dayNumber}일, 루틴 ${stats.total}/17, 일정 및 메모 ${noteCount}건"><span class="calendar-day-number">${dayNumber}</span><span class="calendar-drinking-marker" aria-hidden="true" hidden>🍺</span></button>`);
     }
 
     const currentDayActive = key => routineStatsForDay(state.days[key]).total > 0;
