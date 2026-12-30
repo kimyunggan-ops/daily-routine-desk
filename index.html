@@ -411,7 +411,7 @@
         <ul class="someday-list" id="somedayList"></ul>
         <div class="summaryline"><span id="somedaySummary">할 일 0개 · 완료 0개</span><button type="button" class="open-btn" id="clearSomedayDone">완료 항목 정리</button></div>
       </section>
-<section class="panel dashboard-block" data-dashboard-block="nutrition"><div class="panel-head"><div><h2>식단 추이</h2><div class="panel-desc" id="ntPeriod">어제까지 최근 5일</div></div><button class="open-btn" type="button" id="ntRefresh" aria-label="식단 새로고침">새로고침</button></div><div class="nt-summary"><span id="ntCoverage">로그인 후 조회</span><span class="nt-goal-key">┄ 목표량</span></div><div id="ntCharts" class="nt-charts"></div><p id="ntStatus" class="nt-status" role="status">식단 기록을 불러오려면 로그인하세요.</p><div class="nt-footer"><span>기록된 섭취량 기준 · 오늘 제외</span><a href="./personal-hub.html?v=059">식단 상세 ↗</a></div></section>
+<section class="panel dashboard-block" data-dashboard-block="nutrition"><div class="panel-head"><div><h2>식단 추이</h2><div class="panel-desc" id="ntPeriod">선택일 이전 5일</div></div><button class="open-btn" type="button" id="ntRefresh" aria-label="식단 새로고침">새로고침</button></div><div class="nt-summary"><span id="ntCoverage">로그인 후 조회</span><span class="nt-goal-key">┄ 목표량</span></div><div id="ntCharts" class="nt-charts"></div><p id="ntStatus" class="nt-status" role="status">식단 기록을 불러오려면 로그인하세요.</p><div class="nt-footer"><span>기록된 섭취량 기준 · 선택일 제외</span><a href="./personal-hub.html?v=059">식단 상세 ↗</a></div></section>
 <section class="panel dashboard-block" data-dashboard-block="generalMemo">
         <div class="panel-head"><div><h2>상시 메모 / 아이디어</h2><div class="panel-desc">날짜와 관계없이 계속 보관할 내용입니다.</div></div><span class="tag">NOTES</span></div>
         <textarea id="generalMemo" placeholder="정리할 내용, 아이디어, 나중에 참고할 메모..."></textarea>
@@ -731,12 +731,12 @@
     return changed;
   }
   const ntMetrics=[{key:'kcal',label:'열량',unit:'kcal',goal:2100,color:'#3d72c2'},{key:'carbs',label:'탄수화물',unit:'g',goal:285,color:'#c2822e'},{key:'protein',label:'단백질',unit:'g',goal:105,color:'#23866a'},{key:'fat',label:'지방',unit:'g',goal:60,color:'#8867bd'}];
-  const nt={seq:0,uid:null,busy:false,last:0,period:''};
-  function ntDates(now=new Date()){
-    const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
-    const end=Date.parse(p.year+'-'+p.month+'-'+p.day+'T00:00:00Z');
+  const nt={seq:0,uid:null,busy:false,last:0,period:'',pendingPeriod:''};
+  function ntDates(anchor=selectedDate){
+    const end=Date.parse(anchor+'T00:00:00Z');
     return Array.from({length:5},(_,i)=>new Date(end-(5-i)*86400000).toISOString().slice(0,10));
   }
+  function ntPeriodLabel(dates){return dates[0].slice(5).replace('-','/')+' ~ '+dates[4].slice(5).replace('-','/')+' · 선택일 이전 5일';}
   function ntAggregate(dates,rows){
     return dates.map(date=>{
       const meals=rows.filter(r=>r.payload?.date===date).map(r=>r.payload);
@@ -769,34 +769,37 @@
   }
   function ntRender(dates,rows){
     const days=ntAggregate(dates,rows),count=days.filter(d=>d.count).length;
-    $('#ntPeriod').textContent=dates[0].slice(5).replace('-','/')+' ~ '+dates[4].slice(5).replace('-','/')+' · 어제까지 5일';
+    $('#ntPeriod').textContent=ntPeriodLabel(dates);
     $('#ntCoverage').textContent='기록 '+count+' / 5일';
     $('#ntCharts').innerHTML=ntMetrics.map(m=>ntChart(m,days)).join('');
     const partial=days.some(d=>Object.values(d.metrics).some(p=>p.partial)),estimated=days.some(d=>Object.values(d.metrics).some(p=>p.estimated));
     $('#ntStatus').textContent=count===0?'아직 저장된 식단이 없습니다.':(estimated?'추정값 포함 · ':'')+'미기록일은 평균 제외'+(partial?' · +는 일부 영양값 미확인, 해당 평균 제외':'')+' · 기록이 하루 전체 식사를 포함하지 않을 수 있습니다.';
   }
   function ntReset(){
-    nt.seq++;nt.uid=null;nt.busy=false;nt.last=0;nt.period='';
-    $('#ntCharts').replaceChildren();$('#ntPeriod').textContent='어제까지 최근 5일';$('#ntCoverage').textContent='로그인 후 조회';$('#ntStatus').textContent='식단 기록을 불러오려면 로그인하세요.';$('#ntRefresh').disabled=false;
+    nt.seq++;nt.uid=null;nt.busy=false;nt.last=0;nt.period='';nt.pendingPeriod='';
+    $('#ntCharts').replaceChildren();$('#ntPeriod').textContent=ntPeriodLabel(ntDates());$('#ntCoverage').textContent='로그인 후 조회';$('#ntStatus').textContent='식단 기록을 불러오려면 로그인하세요.';$('#ntRefresh').disabled=false;
   }
   async function ntRefresh(force=false){
-    if(!cloudReady||!cloudUser||nt.busy)return;
-    const dates=ntDates(),uid=cloudUser.id,period=dates.join(',');
-    if(!force&&nt.uid===uid&&nt.period===period&&Date.now()-nt.last<45000)return;
-    const seq=++nt.seq;nt.busy=true;$('#ntRefresh').disabled=true;
-    if(nt.uid!==uid||nt.period!==period){$('#ntCharts').replaceChildren();$('#ntCoverage').textContent='조회 중';}
+    const dates=ntDates(),period=dates.join(',');
+    $('#ntPeriod').textContent=ntPeriodLabel(dates);
+    if(!cloudReady||!cloudUser)return;
+    const uid=cloudUser.id;
+    if(nt.busy&&nt.pendingPeriod===period)return;
+    if(!nt.busy&&!force&&nt.uid===uid&&nt.period===period&&Date.now()-nt.last<45000)return;
+    const seq=++nt.seq;nt.busy=true;nt.pendingPeriod=period;$('#ntRefresh').disabled=true;
+    if(nt.uid!==uid||nt.period!==period||!$('#ntCharts').childElementCount){$('#ntCharts').replaceChildren();$('#ntCoverage').textContent='조회 중';}
     $('#ntStatus').textContent='식단 기록 조회 중…';
     try{
       const rows=[];
       for(let from=0;;from+=500){
         const {data,error}=await cloud.from('personal_hub_entries').select('entry_key,payload').eq('user_id',uid).eq('kind','nutrition').gte('payload->>date',dates[0]).lte('payload->>date',dates[4]).order('entry_key').range(from,from+499);
-        if(seq!==nt.seq||cloudUser?.id!==uid)return;
+        if(seq!==nt.seq||cloudUser?.id!==uid||ntDates().join(',')!==period)return;
         if(error)throw error;
         rows.push(...(data||[]));if(!data||data.length<500)break;
       }
       nt.uid=uid;nt.period=period;nt.last=Date.now();ntRender(dates,rows);
     }catch(e){if(seq===nt.seq){$('#ntCharts').replaceChildren();$('#ntCoverage').textContent='조회 실패';$('#ntStatus').textContent='식단 기록을 불러오지 못했습니다. 새로고침해 주세요.';}}
-    finally{if(seq===nt.seq){nt.busy=false;$('#ntRefresh').disabled=false;}}
+    finally{if(seq===nt.seq){nt.busy=false;nt.pendingPeriod='';$('#ntRefresh').disabled=false;}}
   }
   $('#ntRefresh').addEventListener('click',()=>ntRefresh(true));
   window.addEventListener('focus',()=>ntRefresh());
@@ -908,7 +911,7 @@
   function render(){
     achievementMonth = new Date(selectedDate + 'T12:00:00');
     if(syncCalendarAndTodos()){pendingCalendarTodoSync=true;save();}
-    const d=day(); updateDateHeader();
+    const d=day(); updateDateHeader();ntRefresh();
     document.querySelectorAll('[data-study]').forEach(el=>el.checked=!!d.study[el.dataset.study]);
     const sets=$('#sets');
     sets.innerHTML=d.workouts.map((arr,si)=>`<div class="set-row"><div class="set-name">${si+1}세트</div><div class="set-checks">${EXERCISES.map((name,ei)=>`<label class="exercise-check" title="${esc(name)}"><input class="check" type="checkbox" data-set="${si}" data-exercise="${ei}" ${arr[ei]?'checked':''}><span>${LETTERS[ei]}</span></label>`).join('')}</div><input class="code code-input" type="text" data-set-code="${si}" value="${lettersFor(arr)}" placeholder="—" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${si+1}세트 운동 코드" title="a–e 코드를 입력하면 체크박스에 자동 반영됩니다"></div>`).join('');
