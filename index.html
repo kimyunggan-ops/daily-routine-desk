@@ -525,6 +525,31 @@
     if(done)d.googleTasks[k]={done:true,hidden:!!hidden};
     else delete d.googleTasks[k];
   }
+  function todoOrderKeys(d){return Array.isArray(d.todoOrder)?[...new Set(d.todoOrder.filter(k=>typeof k==='string'&&(k.startsWith('l:')||k.startsWith('g:'))))]:[];}
+  function mixedTodoKeys(previous,visible){
+    const available=new Set(visible),seen=new Set(),out=[];
+    for(const k of [...previous,...visible])if(available.has(k)&&!seen.has(k)){seen.add(k);out.push(k);}
+    return out;
+  }
+  function applyTodoMixedOrder(list,d){
+    const rows=[...list.querySelectorAll('[data-todo-sort-id]')],map=new Map(rows.map(r=>[r.dataset.todoSortId,r]));
+    for(const k of mixedTodoKeys(todoOrderKeys(d),[...map.keys()]))list.append(map.get(k));
+  }
+  function prependTodoKey(date,key){
+    const d=state.days[date]||(state.days[date]=makeDay());
+    const existing=[...(d.todos||[]).map(t=>'l:'+t.id),...(date===selectedDate?gcSelectedEvents().map(gcTaskKey):[])];
+    const order=[...new Set([...todoOrderKeys(d),...existing])];
+    d.todoOrder=[key,...order.filter(k=>k!==key)];
+  }
+  function commitMixedTodoKeys(d,visible){
+    const local=new Map((d.todos||[]).map(t=>['l:'+t.id,t]));
+    const seen=new Set(visible);
+    if(seen.size!==visible.length||[...local.keys()].some(k=>!seen.has(k)))return false;
+    d.todos=visible.filter(k=>local.has(k)).map(k=>local.get(k));
+    // Keep temporarily unavailable Google items without turning them into local tasks.
+    d.todoOrder=[...visible,...todoOrderKeys(d).filter(k=>!seen.has(k)&&k.startsWith('g:'))];
+    return true;
+  }
   function gcTaskRow(e,d,where){
     const meta=gcTaskMeta(d,e),calendar=where==='calendar';
     const li=document.createElement('li');li.className=(calendar?'calendar-note-item':'todo-item')+' google-task-row'+(meta.done?' done':'');li.dataset.gcTaskRow='1';
@@ -532,7 +557,12 @@
     const content=document.createElement('div');content.className='gc-task-content';
     const title=document.createElement('span');title.className=calendar?'calendar-note-text':'todo-text';title.textContent=e.title;
     const detail=document.createElement('small');detail.className='gc-task-detail';detail.textContent=gcTimeLabel(e,selectedDate)+' · Google';
-    content.append(title,detail);li.append(check,content);
+    content.append(title,detail);
+    if(!calendar){
+      li.dataset.todoSortId=gcTaskKey(e);
+      const handle=document.createElement('button');handle.type='button';handle.className='todo-drag-handle';handle.draggable=true;handle.title='끌어서 순서 변경';handle.setAttribute('aria-label','할 일 순서 변경. 방향키로 이동');handle.textContent='⠿';li.append(handle);
+    }
+    li.append(check,content);
     if(gc.writable&&e.editable){
       const edit=document.createElement('button');edit.type='button';edit.className='gc-task-action';edit.textContent='수정';edit.disabled=gc.busy;edit.addEventListener('click',()=>gcOpenEditor(e));li.append(edit);
       if(calendar){const del=document.createElement('button');del.type='button';del.className='gc-task-action';del.textContent='삭제';del.disabled=gc.busy;del.addEventListener('click',()=>gcDelete(e));li.append(del);}
@@ -542,12 +572,14 @@
   function gcRenderTasks(where){
     const d=state.days[selectedDate]||{},events=gcSelectedEvents(),calendar=where==='calendar';
     const list=$(calendar?'#calendarNoteList':'#todoList');
+    if(!calendar&&todoDragDate===selectedDate&&cloudUser&&gc.connected&&(draggedTodoItem||todoTouchPointer!==null))return;
     list.querySelectorAll('[data-gc-task-row]').forEach(n=>n.remove());
     const visible=calendar?events:events.filter(e=>!gcTaskMeta(d,e).hidden);
     const local=calendar?(Array.isArray(state.calendarNotes?.[selectedDate])?state.calendarNotes[selectedDate]:[]):(Array.isArray(d.todos)?d.todos:[]);
     const emptySelector=calendar?'.calendar-note-empty':'.empty';
     if(visible.length)list.querySelectorAll(emptySelector).forEach(n=>n.remove());
     for(const e of visible)list.append(gcTaskRow(e,d,where));
+    if(!calendar)applyTodoMixedOrder(list,d);
     if(!local.length&&!visible.length&&!list.querySelector(emptySelector)){
       const li=document.createElement('li');li.className=emptySelector.slice(1);li.textContent=calendar?'이 날짜에 등록된 일정이나 메모가 없습니다.':'오늘 등록된 할 일이 없습니다.';list.append(li);
     }
@@ -648,7 +680,7 @@
     if(!title||!start||!end||end<=start){$('#gcEditStatus').textContent='제목과 시작·종료 날짜를 확인하세요.';return;}
     if(!confirm((gcEditing?'Google 원본 일정을 수정':'Google 캘린더에 새 일정을 추가')+'할까요?'))return;
     $('#gcEditStatus').textContent='저장 중…';
-    try{await gcWrite(gcEditing?'update':'create',{title,start,end,allDay,...(gcEditing?{id:gcEditing.id,etag:gcEditing.etag}:{requestId:gcRequestId})});if(gcDraftSource&&gcDraftSource.input.value===gcDraftSource.text)gcDraftSource.input.value='';gcDraftSource=null;$('#gcEditor').close();showToast('Google 원본 일정 저장 확인');await gcRefresh(true);}
+    try{await gcWrite(gcEditing?'update':'create',{title,start,end,allDay,...(gcEditing?{id:gcEditing.id,etag:gcEditing.etag}:{requestId:gcRequestId})});if(!gcEditing){prependTodoKey(start.slice(0,10),'g:'+gcRequestId);save();}if(gcDraftSource&&gcDraftSource.input.value===gcDraftSource.text)gcDraftSource.input.value='';gcDraftSource=null;$('#gcEditor').close();showToast('Google 원본 일정 저장 확인');await gcRefresh(true);}
     catch(err){$('#gcEditStatus').textContent=err.message+' · 재시도 전 새로고침하여 반영 여부를 확인하세요.';}
   });
   async function gcDelete(e){
@@ -1097,9 +1129,10 @@
     gcRender();
   }
   function renderTodos(d){
+    if(todoDragDate===selectedDate&&cloudUser&&gc.connected&&(draggedTodoItem||todoTouchPointer!==null))return;
     const list=$('#todoList');
     if(!d.todos.length)list.innerHTML='<li class="empty">오늘 등록된 할 일이 없습니다.</li>';
-    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}" data-todo-id="${esc(t.id)}"><button type="button" class="todo-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="할 일 순서 변경">⠿</button><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-todo-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
+    else list.innerHTML=d.todos.map(t=>`<li class="todo-item ${t.done?'done':''}" data-todo-id="${esc(t.id)}" data-todo-sort-id="${esc('l:'+t.id)}"><button type="button" class="todo-drag-handle" draggable="true" title="끌어서 순서 변경" aria-label="할 일 순서 변경">⠿</button><input class="check" type="checkbox" data-todo-check="${esc(t.id)}" ${t.done?'checked':''}><span class="todo-text" data-todo-edit-trigger tabindex="0" role="button" aria-label="할 일 수정: ${esc(t.text)}" title="클릭해서 수정">${esc(t.text)}</span><button class="delete-btn" data-todo-delete="${esc(t.id)}" aria-label="삭제">×</button></li>`).join('');
     gcRenderTasks('todo');
   }
   function beginTodoEdit(textNode){
@@ -1295,6 +1328,7 @@
     const button=input.form.querySelector('button[type=submit]');button.disabled=true;input.readOnly=true;
     try{
       await gcWrite('create',{title,allDay:true,start:date,end:gcTomorrow(date),requestId});
+      prependTodoKey(date,'g:'+requestId);save();
       gcDraftRequests.delete(key);
       if(input.value.trim()===title)input.value='';
       status.textContent='Google 원본 저장 확인 · 삼성 캘린더 동기화 대상';
@@ -1312,7 +1346,7 @@
     if($('#gcTodoSync').checked){gcQuickAdd(input,$('#gcTodoInputStatus'));return;}
     $('#gcTodoInputStatus').textContent='Life OS에만 저장';
     const task={id:uid(),text,done:false};
-    day().todos.unshift(task);
+    day().todos.unshift(task);prependTodoKey(selectedDate,'l:'+task.id);
     notesForDate(selectedDate).push({id:task.id,text:task.text,done:false});
     input.value='';save();renderTodos(day());renderAchievements();input.focus();
   });
@@ -1326,107 +1360,78 @@
     const task={id:uid(),text,done:false};
     notesForDate(selectedDate).push(task);
     const selectedDay=day();
-    selectedDay.todos.unshift({...task,calendarNote:true});
+    selectedDay.todos.unshift({...task,calendarNote:true});prependTodoKey(selectedDate,'l:'+task.id);
     save();renderAchievements();renderTodos(selectedDay);input.value='';input.focus();
   });
   const todoList=$('#todoList');
-  let draggedTodoItem=null;
+  let draggedTodoItem=null,todoDragDate=null;
   let todoTouchTimer=null,todoTouchActive=false,todoTouchId=null,todoTouchPointer=null,todoTouchStartY=0;
   function moveTodoItem(dragged,target,clientY){
-    if(!dragged||!target||dragged===target)return;
+    if(!dragged||!target||dragged===target||!todoList.contains(dragged)||!todoList.contains(target))return;
     const rect=target.getBoundingClientRect();
-    if(clientY<rect.top+rect.height/2)todoList.insertBefore(dragged,target);
-    else todoList.insertBefore(dragged,target.nextSibling);
+    todoList.insertBefore(dragged,clientY<rect.top+rect.height/2?target:target.nextSibling);
   }
-  function commitTodoOrder(){
-    const d=day();
-    const byId=new Map(d.todos.map(item=>[item.id,item]));
-    const ordered=[...todoList.querySelectorAll('[data-todo-id]')]
-      .map(el=>byId.get(el.dataset.todoId)).filter(Boolean);
-    if(ordered.length===d.todos.length){
-      d.todos=ordered;
-      // Keep matching monthly calendar notes in the same visible order.
-      const orderById=new Map(ordered.map((item,index)=>[item.id,index]));
-      const notes=notesForDate(selectedDate);
-      notes.sort((a,b)=>(orderById.get(a.id)??Number.MAX_SAFE_INTEGER)-(orderById.get(b.id)??Number.MAX_SAFE_INTEGER));
-      save();
-      renderTodos(d);
-      renderAchievements();
-      showToast('오늘 할 일 순서를 저장했습니다.');
-    }else{
-      renderTodos(d);
-    }
+  function commitTodoOrder(date){
+    if(date!==selectedDate){renderTodos(day());return;}
+    const d=day(),keys=[...todoList.querySelectorAll('[data-todo-sort-id]')].map(el=>el.dataset.todoSortId);
+    if(commitMixedTodoKeys(d,keys)){
+      const orderById=new Map(d.todos.map((item,index)=>[item.id,index]));
+      notesForDate(selectedDate).sort((a,b)=>(orderById.get(a.id)??Number.MAX_SAFE_INTEGER)-(orderById.get(b.id)??Number.MAX_SAFE_INTEGER));
+      save();renderTodos(d);renderAchievements();showToast('오늘 할 일 순서를 저장했습니다.');
+    }else renderTodos(d);
     todoList.querySelectorAll('.dragging,.drag-over').forEach(el=>el.classList.remove('dragging','drag-over'));
   }
   todoList.addEventListener('dragstart',e=>{
-    const handle=e.target.closest('.todo-drag-handle');
-    if(!handle)return;
-    draggedTodoItem=handle.closest('[data-todo-id]');
-    if(!draggedTodoItem)return;
-    e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setData('text/plain',draggedTodoItem.dataset.todoId);
-    draggedTodoItem.classList.add('dragging');
+    const handle=e.target.closest('.todo-drag-handle');if(!handle)return;
+    draggedTodoItem=handle.closest('[data-todo-sort-id]');if(!draggedTodoItem)return;
+    todoDragDate=selectedDate;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',draggedTodoItem.dataset.todoSortId);draggedTodoItem.classList.add('dragging');
   });
   todoList.addEventListener('dragover',e=>{
+    if(!draggedTodoItem||todoDragDate!==selectedDate)return;
+    const target=e.target.closest('[data-todo-sort-id]');if(!target)return;
+    e.preventDefault();if(target===draggedTodoItem)return;
+    todoList.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));target.classList.add('drag-over');moveTodoItem(draggedTodoItem,target,e.clientY);
+  });
+  function finishTodoMouse(){
     if(!draggedTodoItem)return;
-    const target=e.target.closest('[data-todo-id]');
-    if(!target||target===draggedTodoItem)return;
-    e.preventDefault();
-    todoList.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
-    target.classList.add('drag-over');
-    moveTodoItem(draggedTodoItem,target,e.clientY);
-  });
-  todoList.addEventListener('drop',e=>{
-    if(!draggedTodoItem)return;
-    e.preventDefault();
-    draggedTodoItem.classList.remove('dragging');
-    draggedTodoItem=null;
-    commitTodoOrder();
-  });
-  todoList.addEventListener('dragend',()=>{
-    if(draggedTodoItem){
-      draggedTodoItem.classList.remove('dragging');
-      draggedTodoItem=null;
-      commitTodoOrder();
-    }
-  });
+    const date=todoDragDate,valid=todoList.contains(draggedTodoItem);draggedTodoItem.classList.remove('dragging');draggedTodoItem=null;todoDragDate=null;
+    if(valid)commitTodoOrder(date);else renderTodos(day());
+  }
+  todoList.addEventListener('drop',e=>{if(draggedTodoItem){e.preventDefault();finishTodoMouse();}});
+  todoList.addEventListener('dragend',finishTodoMouse);
   todoList.addEventListener('pointerdown',e=>{
-    const handle=e.target.closest('.todo-drag-handle');
-    if(!handle||e.pointerType==='mouse')return;
-    const item=handle.closest('[data-todo-id]');
-    if(!item)return;
-    todoTouchId=item.dataset.todoId;
-    todoTouchPointer=e.pointerId;
-    todoTouchStartY=e.clientY;
-    todoTouchActive=false;
-    todoTouchTimer=setTimeout(()=>{
-      todoTouchActive=true;
-      item.classList.add('dragging');
-      try{handle.setPointerCapture(e.pointerId);}catch(err){}
-      showToast('끌어서 할 일 순서를 변경하세요.');
-    },220);
+    const handle=e.target.closest('.todo-drag-handle');if(!handle||e.pointerType==='mouse'||todoTouchPointer!==null)return;
+    const item=handle.closest('[data-todo-sort-id]');if(!item)return;
+    e.preventDefault();todoDragDate=selectedDate;todoTouchId=item.dataset.todoSortId;todoTouchPointer=e.pointerId;todoTouchStartY=e.clientY;todoTouchActive=false;
+    try{handle.setPointerCapture(e.pointerId);}catch(err){}
+    todoTouchTimer=setTimeout(()=>{if(todoTouchPointer===e.pointerId){todoTouchActive=true;item.classList.add('dragging');}},150);
   });
   todoList.addEventListener('pointermove',e=>{
-    if(todoTouchPointer!==e.pointerId)return;
-    if(!todoTouchActive){
-      if(Math.abs(e.clientY-todoTouchStartY)>9){
-        clearTimeout(todoTouchTimer);todoTouchTimer=null;todoTouchPointer=null;todoTouchId=null;
-      }
-      return;
-    }
+    if(todoTouchPointer!==e.pointerId||todoDragDate!==selectedDate)return;
+    const dragged=[...todoList.querySelectorAll('[data-todo-sort-id]')].find(r=>r.dataset.todoSortId===todoTouchId);
+    if(!dragged)return;
+    if(!todoTouchActive){if(Math.abs(e.clientY-todoTouchStartY)<5)return;clearTimeout(todoTouchTimer);todoTouchActive=true;dragged.classList.add('dragging');}
     e.preventDefault();
-    const dragged=todoList.querySelector('[data-todo-id="'+todoTouchId+'"]');
-    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-todo-id]');
-    if(target&&dragged&&target!==dragged)moveTodoItem(dragged,target,e.clientY);
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-todo-sort-id]');
+    if(target&&target!==dragged)moveTodoItem(dragged,target,e.clientY);
   });
   function finishTodoTouchSort(e){
     if(todoTouchPointer!==e.pointerId)return;
     clearTimeout(todoTouchTimer);todoTouchTimer=null;
-    if(todoTouchActive)commitTodoOrder();
-    todoTouchActive=false;todoTouchPointer=null;todoTouchId=null;
+    const active=todoTouchActive,date=todoDragDate;
+    todoTouchActive=false;todoTouchPointer=null;todoTouchId=null;todoDragDate=null;
+    if(active)commitTodoOrder(date);else renderTodos(day());
   }
   todoList.addEventListener('pointerup',finishTodoTouchSort);
   todoList.addEventListener('pointercancel',finishTodoTouchSort);
+  todoList.addEventListener('lostpointercapture',finishTodoTouchSort);
+  todoList.addEventListener('keydown',e=>{
+    const handle=e.target.closest('.todo-drag-handle');if(!handle||!['ArrowUp','ArrowDown'].includes(e.key))return;
+    const row=handle.closest('[data-todo-sort-id]'),rows=[...todoList.querySelectorAll('[data-todo-sort-id]')],i=rows.indexOf(row),j=i+(e.key==='ArrowUp'?-1:1);
+    if(i<0||j<0||j>=rows.length)return;
+    e.preventDefault();const key=row.dataset.todoSortId;todoList.insertBefore(row,j<i?rows[j]:rows[j].nextSibling);commitTodoOrder(selectedDate);
+    [...todoList.querySelectorAll('[data-todo-sort-id]')].find(r=>r.dataset.todoSortId===key)?.querySelector('.todo-drag-handle')?.focus();
+  });
   const somedayList=$('#somedayList');
   somedayList.addEventListener('click',e=>{
     const textNode=e.target instanceof Element ? e.target.closest('[data-someday-edit-trigger]') : null;
@@ -1555,6 +1560,8 @@
       const sorted=ids.filter(id=>linked.has(id)).map(id=>linked.get(id));
       let i=0;
       state.days[date].todos=todos.map(t=>linked.has(t.id)?sorted[i++]:t);
+      const d=state.days[date],old=todoOrderKeys(d),localKeys=d.todos.map(t=>'l:'+t.id),localSet=new Set(localKeys);let n=0;
+      if(old.length)d.todoOrder=[...old.filter(k=>k.startsWith('g:')||localSet.has(k)).map(k=>localSet.has(k)?localKeys[n++]:k),...localKeys.slice(n)];
     }
     return true;
   }
