@@ -21,14 +21,16 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:var(--green);font
 @media(max-width:850px){.app{padding:13px}.hero{padding:21px}.hero-row{display:block}.hero-stat{margin-top:14px}.stats{grid-template-columns:repeat(2,1fr)}.learn-grid{grid-template-columns:1fr}.formula-list{max-height:250px;grid-template-columns:repeat(2,minmax(0,1fr))}.home-grid{grid-template-columns:1fr}.route-steps{grid-template-columns:1fr}.question{font-size:19px}}
 @media(max-width:520px){.hero:after{display:none}.panel{padding:15px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}.tab{white-space:nowrap}.formula-list{grid-template-columns:1fr 1fr}.herb-grid{grid-template-columns:1fr 1fr}.options{grid-template-columns:1fr}.question{font-size:18px}.detail-top h2{font-size:23px}}
 .cloud-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 2px 14px;padding:10px 13px;border:1px solid #dce8df;border-radius:13px;background:#f8fbf7;font-size:12px;color:#52665d}.cloud-bar a{font-size:12px}.cloud-status{font-weight:800}.cloud-status.ok{color:#27684e}.cloud-status.warn{color:#93651a}.cloud-status.bad{color:#9c493e}
+.recall-input{display:block;width:100%;box-sizing:border-box;min-height:120px;margin:8px 0 12px;font:inherit;font-size:17px;line-height:1.7;resize:vertical}
+.recall-input:read-only{background:#f4f6f2}
 </style>
 </head>
 <body>
 <div class="app">
  <header class="hero">
   <div class="hero-row">
-   <div><div class="eyebrow">FORMULA & HERB TRAINING</div><h1>방제·본초 마스터</h1><p>처방의 구성 약재를 익히고, 각 약재의 역할을 연결한 뒤, 기본방과 가미방의 계보까지 자연스럽게 기억하는 학습 게임입니다.</p></div>
-   <div class="hero-stat"><span class="hero-pill">📚 <b id="heroFormulaCount">75</b>개 처방</span><span class="hero-pill">🌿 <b id="heroHerbCount">—</b>종 본초</span><span class="hero-pill">🧩 4가지 퀴즈 유형</span></div>
+   <div><div class="eyebrow">FORMULA & HERB TRAINING</div><h1>방제·본초 마스터</h1><p>처방명을 보고 전체 구성 약재를 직접 떠올리는 학습 게임입니다.</p></div>
+   <div class="hero-stat"><span class="hero-pill">📚 <b id="heroFormulaCount">75</b>개 처방</span><span class="hero-pill">🌿 <b id="heroHerbCount">—</b>종 본초</span><span class="hero-pill">✍️ 하루 2문제</span></div>
   </div>
  </header>
  <div class="cloud-bar"><span id="cloudStatus" class="cloud-status warn">☁ 클라우드 동기화 확인 중…</span><a id="cloudLoginLink" href="https://kimyunggan-ops.github.io/daily-routine-desk/" style="display:none">Daily Routine Desk에서 로그인하기 ↗</a></div>
@@ -73,6 +75,36 @@ async function saveCloudNow(){
  finally{cloudSaving=false;}
 }
 function save(){saveLocalOnly();queueCloudSave();}
+function recallProgress(s){
+ const out={};
+ for(const m of (Array.isArray(s?.mistakes)?s.mistakes:[])){
+  if(['compose','reverse'].includes(m.type)&&byId(Number(m.formulaId)))out[m.formulaId]={wrong:true,at:0};
+ }
+ for(const [id,v] of Object.entries(s?.formulaRecall||{})){
+  if(byId(Number(id))&&v&&typeof v.wrong==='boolean'&&Number.isFinite(v.at))out[id]=v;
+ }
+ return out;
+}
+function mergeRecall(a,b){
+ const out=recallProgress(b);
+ for(const [id,v] of Object.entries(recallProgress(a)))if(!out[id]||v.at>=out[id].at)out[id]=v;
+ return out;
+}
+function wrongFormulas(){return Object.entries(recallProgress(state)).filter(([id,v])=>v.wrong&&byId(Number(id))).sort((a,b)=>a[1].at-b[1].at).map(([id,v])=>({formula:byId(Number(id)),...v}));}
+function gradeRecall(raw,ingredients){
+ const aliases={'대추':'대조','자소엽':'소엽','귤피':'진피','백작약':'작약','자감초':'감초','건복령':'복령'};
+ const norm=t=>{t=t.normalize('NFKC').trim();return aliases[t]||t;};
+ const expected=new Map(ingredients.map(h=>[norm(h),h]));
+ const given=new Map();
+ for(const t of raw.normalize('NFKC').split(/[\s,，、·ㆍ;；\/＋+]+/).map(t=>t.trim()).filter(Boolean)){const k=norm(t);if(!given.has(k))given.set(k,t);}
+ const missing=[...expected].filter(([k])=>!given.has(k)).map(([,v])=>v),extra=[...given].filter(([k])=>!expected.has(k)).map(([,v])=>v);
+ return {missing,extra,good:!missing.length&&!extra.length};
+}
+function setRecallResult(id,wrong,result){
+ state.formulaRecall=recallProgress(state);
+ state.formulaRecall[id]={wrong,at:Date.now(),...(wrong?{missing:result.missing,extra:result.extra}:{})};
+}
+
 function mergeProgress(local,remote){
  const a=local||{},b=remote||{};
  const union=(x,y)=>[...new Set([...(Array.isArray(x)?x:[]),...(Array.isArray(y)?y:[])])];
@@ -80,7 +112,7 @@ function mergeProgress(local,remote){
  [...(Array.isArray(b.mistakes)?b.mistakes:[]),...(Array.isArray(a.mistakes)?a.mistakes:[])].forEach(m=>mistakeMap.set(m.qid||JSON.stringify(m),m));
  return {
   learned:union(a.learned,b.learned),favorites:union(a.favorites,b.favorites),
-  mistakes:[...mistakeMap.values()],
+  mistakes:[...mistakeMap.values()],formulaRecall:mergeRecall(a,b),
   correct:Math.max(Number(a.correct)||0,Number(b.correct)||0),
   wrong:Math.max(Number(a.wrong)||0,Number(b.wrong)||0),
   total:Math.max(Number(a.total)||0,Number(b.total)||0),
@@ -136,7 +168,7 @@ function rememberDay(){if(!state.days.includes(todayKey))state.days.push(todayKe
 function updateStats(){
  const learned=state.learned.length, rate=state.total?Math.round(state.correct/state.total*100):0;
  $('#heroFormulaCount').textContent=FORMULAS.length;$('#heroHerbCount').textContent=DATA.herbs.length;
- const items=[['학습한 처방',`${learned} / ${FORMULAS.length}`],['퀴즈 정답률',`${rate}%`],['누적 경험치',`${state.xp} XP`],['복습 대기',`${state.mistakes.length}문제`]];
+ const items=[['학습한 처방',`${learned} / ${FORMULAS.length}`],['퀴즈 정답률',`${rate}%`],['누적 경험치',`${state.xp} XP`],['복습 대기',`${wrongFormulas().length}처방`]];
  $('#stats').innerHTML=items.map(([l,v],i)=>`<div class="stat"><div class="label">${l}</div><strong>${v}</strong>${i===0?`<div class="progress-wrap"><div class="progress" style="width:${learned/FORMULAS.length*100}%"></div></div>`:''}</div>`).join('');
 }
 const tabs=[['learn','📖 처방 도감'],['quiz','🧩 구성 퀴즈'],['herb','🌿 본초 역할'],['lineage','🔗 처방 계보'],['review','↺ 오답 노트']];
@@ -223,12 +255,31 @@ function renderLearn(){
 
 function renderQuizHome(){
  if(quiz){renderQuizQuestion();return;}
- $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>구성·본초 퀴즈</h2><p class="sub">이름을 외우는 것에서 끝나지 않도록, 네 방향으로 반복합니다.</p></div><span class="badge">정답·오답 자동 기록</span></div>
- <div class="route-steps"><div class="step"><div class="num">01 · FORMULA → HERBS</div><strong>처방에서 구성 채우기</strong><p>처방명을 보고 빠진 약재를 찾습니다. 자주 헷갈리는 구성부터 반복합니다.</p></div><div class="step"><div class="num">02 · HERB → ROLE</div><strong>본초의 역할 익히기</strong><p>약재의 대표 효능을 맞히고, 처방 안에서 맡는 역할과 연결합니다.</p></div><div class="step"><div class="num">03 · FAMILY → CHANGE</div><strong>기본방·가미방 연결</strong><p>무엇이 더해지고 빠지는지 비교하며 방제의 계보를 익힙니다.</p></div></div>
- <div class="home-grid" style="margin-top:16px"><div class="daily-cta"><h3>오늘의 10문제</h3><p>처방 구성·본초 역할·구성에서 처방 찾기·계보 비교를 섞어 출제합니다. 하루 10분을 목표로 설계했습니다.</p><button class="btn primary" data-action="start-quiz" data-type="daily">오늘의 학습 시작</button></div><div class="panel" style="box-shadow:none;background:#fbfcfa"><b>원하는 유형만 연습하기</b><div class="home-list"><div class="home-item"><span>처방명 → 빠진 구성 약재</span><button class="btn small" data-action="start-quiz" data-type="compose">시작</button></div><div class="home-item"><span>구성 약재 → 처방명</span><button class="btn small" data-action="start-quiz" data-type="reverse">시작</button></div><div class="home-item"><span>본초 → 대표 역할</span><button class="btn small" data-action="start-quiz" data-type="herb">시작</button></div><div class="home-item"><span>기본방 → 파생방 구성 변화</span><button class="btn small" data-action="start-quiz" data-type="lineage">시작</button></div></div></div></div>
- <div class="info-box" style="margin-top:14px"><b>추천 순서</b><br>처방 도감에서 약재 구성을 훑고 → 처방 구성 퀴즈 → 본초 역할 퀴즈 → 계보 비교 순서로 반복하시면 됩니다. 틀린 문제는 오답 노트에 자동으로 모입니다.</div>
- </section>`;
+ const n=wrongFormulas().length;
+ $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>처방 구성 주관식</h2><p class="sub">처방명을 보고 전체 약재를 직접 입력하세요. 약재 순서는 상관없습니다.</p></div><span class="badge">2문제</span></div><div class="home-grid"><div class="daily-cta"><h3>오늘의 2문제</h3><p>아는 처방도 직접 떠올려 보세요. 틀렸던 처방을 우선 복습하고 남은 문제는 다른 처방에서 출제합니다.</p><button class="btn primary" data-action="start-quiz" data-type="daily">오늘의 학습 시작</button></div><div class="panel" style="box-shadow:none"><h3>오답 처방 ${n}개</h3><p class="sub">틀린 처방만 모아 다시 쓰고, 맞히면 복습 목록에서 제외합니다.</p><button class="btn" data-action="go-review">오답 노트 보기</button></div></div></section>`;
 }
+function recallQuestion(f){return {qid:'recall-'+f.id,type:'recall',formulaId:f.id};}
+function startRecall(ids,type='daily'){
+ const fs=ids.map(byId).filter(Boolean);if(!fs.length)return;
+ quiz={type,questions:fs.map(recallQuestion),index:0,answered:false,correct:0,wrong:0,review:type==='review',draft:''};
+ tab='quiz';render();
+}
+function renderRecallQuestion(){
+ const q=quiz.questions[quiz.index],f=byId(q.formulaId),pct=(quiz.index+(quiz.answered?1:0))/quiz.questions.length*100,r=quiz.recallResult;
+ $('#main').innerHTML=`<section class="panel"><div class="quiz-head"><div><span class="q-type">처방 구성 · 주관식</span><div class="tiny-note">문제 ${quiz.index+1} / ${quiz.questions.length}</div></div><button class="btn small" data-action="quit-quiz">학습 종료</button></div><div class="quiz-progress"><div style="width:${pct}%"></div></div><div class="question-card"><div class="question"><b>${esc(f.name)}</b>의 구성 약재를 모두 적으세요.</div><form id="recallForm"><label for="recallInput" class="tiny-note">띄어쓰기, 쉼표, 줄바꿈으로 구분 · 순서 무관 · 용량 제외</label><textarea id="recallInput" class="field recall-input" placeholder="구성 약재 입력" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" ${quiz.answered?'readonly':''}>${esc(quiz.draft||'')}</textarea>${quiz.answered?'':'<div class="quiz-actions"><button type="button" class="btn" data-action="recall-skip">모르겠습니다</button><button type="submit" class="btn primary">채점</button></div>'}</form>${quiz.answered?`<div class="feedback ${quiz.lastGood?'good':'bad'}"><strong>${quiz.lastGood?'정답입니다.':'오답 · 복습 목록에 저장'}</strong><div style="margin-top:8px"><b>정답 구성</b> · ${esc(f.ingredients.join(' · '))}</div>${r.missing.length?'<div style="margin-top:8px"><b>빠진 약재</b> · '+esc(r.missing.join(' · '))+'</div>':''}${r.extra.length?'<div style="margin-top:8px"><b>잘못 추가한 약재</b> · '+esc(r.extra.join(' · '))+'</div>':''}</div><div class="quiz-actions"><span class="tiny-note">학습용 대표 구성 기준</span><button class="btn primary" data-action="next-question">${quiz.index===quiz.questions.length-1?'결과 보기':'다음 문제 →'}</button></div>`:''}</div></section>`;
+}
+function submitRecall(skip=false){
+ if(!quiz||quiz.answered||quiz.questions[quiz.index]?.type!=='recall')return;
+ const f=byId(quiz.questions[quiz.index].formulaId),raw=$('#recallInput')?.value||'';
+ if(!skip&&!raw.trim()){$('#recallInput')?.focus();return;}
+ const r=gradeRecall(skip?'':raw,f.ingredients);
+ quiz.draft=skip?'':raw;quiz.recallResult=r;quiz.answered=true;quiz.lastGood=r.good;
+ state.total++;
+ if(r.good){state.correct++;state.xp+=10;quiz.correct++;}else{state.wrong++;quiz.wrong++;}
+ setRecallResult(f.id,!r.good,r);rememberDay();save();render();
+}
+$('#main').addEventListener('submit',e=>{if(e.target.id==='recallForm'){e.preventDefault();submitRecall();}});
+$('#main').addEventListener('input',e=>{if(e.target.id==='recallInput'&&quiz&&!quiz.answered)quiz.draft=e.target.value;});
 
 function getQuestion(type, fixedId=null){
  const f=fixedId?byId(fixedId):null;
@@ -259,16 +310,16 @@ function getQuestion(type, fixedId=null){
   return {qid:`lineage-${r.base}-${r.target}`,type,relation:r,prompt:`<b>${esc(r.base)}</b>에서 <b>${esc(r.target)}</b>으로 비교할 때, 구성 변화는?`,clue:[`${r.kind} 비교`],correct:answer,options:shuffle([answer,...candidates]),explain:r.why};
  }
 }
-function startQuiz(type,count=10,fixedIds=null){
- const types=type==='daily'?['compose','herb','reverse','lineage']: [type];
- const qs=[];
- if(fixedIds){fixedIds.forEach(x=>qs.push(getQuestion(x.type,x.formulaId||null)));}
- else for(let i=0;i<count;i++) qs.push(getQuestion(type==='daily'?pick(types):type));
- quiz={type,questions:qs,index:0,answered:false,correct:0,wrong:0,review:false};
- tab='quiz';render();
+function startQuiz(type,count=2,fixedIds=null){
+ if(fixedIds){startRecall(fixedIds.map(x=>x.formulaId),type);return;}
+ const wrong=wrongFormulas().map(x=>x.formula.id),ids=wrong.slice(0,2);
+ const pool=shuffle(FORMULAS.filter(f=>!ids.includes(f.id)));
+ while(ids.length<2&&pool.length)ids.push(pool.shift().id);
+ startRecall(ids,type);
 }
 function renderQuizQuestion(){
  const q=quiz.questions[quiz.index];
+ if(q.type==='recall'){renderRecallQuestion();return;}
  const pct=(quiz.index/quiz.questions.length)*100;
  const clue=q.type==='herb'?`<span class="ingredient-chip">약재군: ${esc(q.clue[0])}</span>`:q.type==='lineage'?`<span class="ingredient-chip">${esc(q.clue[0])}</span>`:q.type==='reverse'?q.clue.map(h=>`<span class="ingredient-chip">${esc(h)}</span>`).join(''):q.clue.map(h=>`<span class="ingredient-chip">${esc(h)}</span>`).join('')+(q.type==='compose'?'<span class="ingredient-chip missing">? 빠진 약재 ?</span>':'');
  const label={compose:'처방명 → 구성 약재',reverse:'구성 약재 → 처방명',herb:'본초 → 대표 역할',lineage:'기본방 → 파생방'}[q.type];
@@ -286,10 +337,10 @@ function answer(index){
  if(good)state.mistakes=state.mistakes.filter(x=>x.qid!==q.qid);
  rememberDay();save();render();
 }
-function nextQuestion(){if(quiz.index<quiz.questions.length-1){quiz.index++;quiz.answered=false;quiz.selected=null;quiz.lastGood=null;render();}else{const q=quiz;quiz={done:true,summary:q};renderQuizResult();}}
+function nextQuestion(){if(quiz.index<quiz.questions.length-1){quiz.index++;quiz.answered=false;quiz.selected=null;quiz.lastGood=null;quiz.draft='';quiz.recallResult=null;render();}else{const q=quiz;quiz={done:true,summary:q};renderQuizResult();}}
 function renderQuizResult(){
  const q=quiz.summary;const total=q.questions.length, pct=Math.round(q.correct/total*100);
- $('#main').innerHTML=`<section class="panel result-wrap"><div class="q-type">SESSION COMPLETE</div><div class="score-big">${q.correct}<span style="font-size:24px;color:#8b9a91"> / ${total}</span></div><h2>오늘 학습 결과</h2><p>${pct>=80?'잘하셨습니다. 익힌 내용을 다른 유형으로 한 번 더 연결해 보세요.':pct>=50?'핵심 약재와 처방의 연결을 한 번 더 복습해 보시면 좋겠습니다.':'오답 노트에 모인 문제부터 다시 익혀보세요.'}</p><div class="result-stats"><span class="result-stat">정답 ${q.correct}</span><span class="result-stat">오답 ${q.wrong}</span><span class="result-stat">정답률 ${pct}%</span><span class="result-stat">획득 ${q.correct*10} XP</span></div><div class="quick-links" style="justify-content:center"><button class="btn primary" data-action="start-quiz" data-type="daily">10문제 더 풀기</button><button class="btn" data-action="go-review">오답 노트 보기</button><button class="btn" data-action="go-learn">처방 도감으로</button></div></section>`;
+ $('#main').innerHTML=`<section class="panel result-wrap"><div class="q-type">SESSION COMPLETE</div><div class="score-big">${q.correct}<span style="font-size:24px;color:#8b9a91"> / ${total}</span></div><h2>오늘 학습 결과</h2><p>${pct>=80?'잘하셨습니다. 구성 약재를 정확히 떠올렸습니다.':pct>=50?'핵심 약재와 처방의 연결을 한 번 더 복습해 보시면 좋겠습니다.':'오답 노트에 모인 문제부터 다시 익혀보세요.'}</p><div class="result-stats"><span class="result-stat">정답 ${q.correct}</span><span class="result-stat">오답 ${q.wrong}</span><span class="result-stat">정답률 ${pct}%</span><span class="result-stat">획득 ${q.correct*10} XP</span></div><div class="quick-links" style="justify-content:center"><button class="btn primary" data-action="start-quiz" data-type="daily">2문제 더 풀기</button><button class="btn" data-action="go-review">오답 노트 보기</button><button class="btn" data-action="go-learn">처방 도감으로</button></div></section>`;
  quiz=null;
 }
 
@@ -298,7 +349,7 @@ function renderHerbHome(){
  const getList=()=>{const q=norm(searchText);return DATA.herbs.filter(h=>!q||norm(h.name).includes(q)||norm(h.action).includes(q)||norm(h.group).includes(q));};
  const selected=selectedHerb&&HERBS[selectedHerb]?HERBS[selectedHerb]:null;
  const related=selected?FORMULAS.filter(f=>f.ingredients.includes(selectedHerb)):[];
- $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>본초 역할 도감</h2><p class="sub">약재 이름이나 효능을 입력하면 바로 검색됩니다. 약재를 선택하면 대표 작용과 이 약재가 들어간 처방을 함께 보여드립니다.</p></div><button class="btn primary" data-action="start-quiz" data-type="herb">본초 역할 퀴즈 시작</button></div><div style="max-width:560px;margin-bottom:14px"><input id="searchHerb" class="field" style="width:100%;min-width:0" placeholder="약재명 입력 (예: 상기생)" value="${esc(searchText)}" autocomplete="off"></div><div id="herbSearchCount" class="tiny-note" style="margin:-7px 0 12px"></div><div id="herbSearchResults" class="herb-grid"></div>${selected?`<div class="herb-detail"><strong>${esc(selectedHerb)}</strong><p>${esc(selected.action)}</p><p>${esc(selected.note)}</p><div style="margin-top:10px"><b>등장 처방 (${related.length}개)</b></div>${related.length?related.map(f=>`<button class="btn small" style="margin:7px 6px 0 0" data-action="open-formula-name" data-name="${esc(f.name)}">${esc(f.name)} 보기</button>`).join(''):'<p>현재 수록된 처방에는 포함되어 있지 않습니다.</p>'}</div>`:''}</section>`;
+ $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>본초 역할 도감</h2><p class="sub">약재 이름이나 효능을 입력하면 바로 검색됩니다. 약재를 선택하면 대표 작용과 이 약재가 들어간 처방을 함께 보여드립니다.</p></div></div><div style="max-width:560px;margin-bottom:14px"><input id="searchHerb" class="field" style="width:100%;min-width:0" placeholder="약재명 입력 (예: 상기생)" value="${esc(searchText)}" autocomplete="off"></div><div id="herbSearchCount" class="tiny-note" style="margin:-7px 0 12px"></div><div id="herbSearchResults" class="herb-grid"></div>${selected?`<div class="herb-detail"><strong>${esc(selectedHerb)}</strong><p>${esc(selected.action)}</p><p>${esc(selected.note)}</p><div style="margin-top:10px"><b>등장 처방 (${related.length}개)</b></div>${related.length?related.map(f=>`<button class="btn small" style="margin:7px 6px 0 0" data-action="open-formula-name" data-name="${esc(f.name)}">${esc(f.name)} 보기</button>`).join(''):'<p>현재 수록된 처방에는 포함되어 있지 않습니다.</p>'}</div>`:''}</section>`;
  const input=$('#searchHerb');
  const paintResults=()=>{
   const q=norm(searchText),list=getList();
@@ -321,11 +372,11 @@ function renderHerbHome(){
 function renderLineage(){
  const filters=['전체','가미·확장','가미','합방','합방·확장','가미·변형','유사방 비교'];
  const rows=RELATIONS.filter(r=>relationFilter==='전체'||r.kind===relationFilter);
- $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>처방 계보와 구성 비교</h2><p class="sub">처방을 독립된 이름으로 외우기보다, 기본방의 어느 배합축을 유지하고 무엇을 더하거나 뺐는지 확인합니다.</p></div><button class="btn primary" data-action="start-quiz" data-type="lineage">계보 퀴즈 시작</button></div><div class="relation-filter">${filters.map(x=>`<button class="cat-pill ${relationFilter===x?'active':''}" data-relfilter="${esc(x)}">${esc(x)}</button>`).join('')}</div><div class="relation-list">${rows.map((r,i)=>`<div class="relation-card"><div class="relation-title"><span>${esc(r.base)}</span><span class="arrow">→</span><span>${esc(r.target)}</span><span class="badge">${esc(r.kind)}</span></div><div class="relation-delta">${r.added.map(x=>`<span class="delta add">＋ ${esc(x)}</span>`).join('')}${r.removed.map(x=>`<span class="delta remove">－ ${esc(x)}</span>`).join('')}</div><p>${esc(r.why)}</p><div class="quick-links"><button class="btn small" data-action="open-formula-name" data-name="${esc(r.base)}">${esc(r.base)} 보기</button><button class="btn small" data-action="open-formula-name" data-name="${esc(r.target)}">${esc(r.target)} 보기</button></div></div>`).join('')}</div><div class="source">비교 원리 참고: <a href="https://wiki.minseong.co.kr/herbal-integrated/formula-structure/?group=warm" target="_blank" rel="noopener">한약 처방 비교 자료 ↗</a> · 계보는 학습용 대표 구성을 기준으로 한 비교이며, 모든 처방이 문헌상 직접적인 파생 관계라는 뜻은 아닙니다.</div></section>`;
+ $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>처방 계보와 구성 비교</h2><p class="sub">처방을 독립된 이름으로 외우기보다, 기본방의 어느 배합축을 유지하고 무엇을 더하거나 뺐는지 확인합니다.</p></div></div><div class="relation-filter">${filters.map(x=>`<button class="cat-pill ${relationFilter===x?'active':''}" data-relfilter="${esc(x)}">${esc(x)}</button>`).join('')}</div><div class="relation-list">${rows.map((r,i)=>`<div class="relation-card"><div class="relation-title"><span>${esc(r.base)}</span><span class="arrow">→</span><span>${esc(r.target)}</span><span class="badge">${esc(r.kind)}</span></div><div class="relation-delta">${r.added.map(x=>`<span class="delta add">＋ ${esc(x)}</span>`).join('')}${r.removed.map(x=>`<span class="delta remove">－ ${esc(x)}</span>`).join('')}</div><p>${esc(r.why)}</p><div class="quick-links"><button class="btn small" data-action="open-formula-name" data-name="${esc(r.base)}">${esc(r.base)} 보기</button><button class="btn small" data-action="open-formula-name" data-name="${esc(r.target)}">${esc(r.target)} 보기</button></div></div>`).join('')}</div><div class="source">비교 원리 참고: <a href="https://wiki.minseong.co.kr/herbal-integrated/formula-structure/?group=warm" target="_blank" rel="noopener">한약 처방 비교 자료 ↗</a> · 계보는 학습용 대표 구성을 기준으로 한 비교이며, 모든 처방이 문헌상 직접적인 파생 관계라는 뜻은 아닙니다.</div></section>`;
 }
 function renderReview(){
- const rows=state.mistakes;
- $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>오답 노트</h2><p class="sub">틀린 문제를 다시 풀어 맞히면 목록에서 자동으로 빠집니다.</p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn primary" data-action="retry-wrongs" ${rows.length?'':'disabled'}>오답 다시 풀기 (${rows.length})</button><button class="btn" data-action="clear-wrongs" ${rows.length?'':'disabled'}>오답 비우기</button></div></div>${rows.length?`<div class="review-list">${rows.map(x=>{let f=x.formulaId?byId(x.formulaId):null;let title=f?f.name:x.herbName?x.herbName:x.relation?`${x.relation.base} → ${x.relation.target}`:x.qid;let desc={compose:'처방 구성 채우기',reverse:'구성에서 처방 찾기',herb:'본초 역할',lineage:'처방 계보'}[x.type];return `<div class="review-row"><div><strong>${esc(title)}</strong><p>${esc(desc)} · ${esc(x.qid)}</p></div><button class="btn small" data-action="retry-one" data-qid="${esc(x.qid)}">다시 풀기</button></div>`}).join('')}</div>`:'<div class="empty"><div style="font-size:28px">✓</div><b>현재 오답이 없습니다.</b><p class="tiny-note">퀴즈를 풀면 틀린 문제만 여기에 모입니다.</p></div>'}</section>`;
+ const rows=wrongFormulas();
+ $('#main').innerHTML=`<section class="panel"><div class="section-head"><div><h2>오답 처방</h2><p class="sub">틀린 처방만 한 번씩 표시합니다. 전체 구성을 맞히면 자동으로 빠집니다.</p></div><button class="btn primary" data-action="retry-wrongs" ${rows.length?'':'disabled'}>오답 복습 시작 (최대 2개)</button></div>${rows.length?`<div class="review-list">${rows.map(x=>`<div class="review-row"><div><strong>${esc(x.formula.name)}</strong><p>${x.missing?.length?'빠진 약재: '+esc(x.missing.join(' · ')):'구성 복습 필요'}${x.extra?.length?' / 잘못 추가: '+esc(x.extra.join(' · ')):''}</p></div><button class="btn small" data-action="retry-one" data-id="${x.formula.id}">다시 풀기</button></div>`).join('')}</div>`:'<div class="empty"><b>현재 오답 처방이 없습니다.</b></div>'}</section>`;
 }
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;quiz=null;render();});
@@ -342,34 +393,22 @@ $('#main').addEventListener('click',e=>{
  if(action==='learned'){const id=Number(b.dataset.id);state.learned=state.learned.includes(id)?state.learned.filter(x=>x!==id):[...state.learned,id];save();render();}
  if(action==='quiz-one'){startQuiz('compose',1,[{type:'compose',formulaId:Number(b.dataset.id)}]);}
  if(action==='show-relations'){tab='lineage';relationFilter='전체';renderLineage();renderTabs();}
- if(action==='start-quiz'){startQuiz(b.dataset.type,10);}
+ if(action==='start-quiz'){startQuiz(b.dataset.type,2);}
+ if(action==='recall-skip'){submitRecall(true);}
  if(action==='next-question')nextQuestion();
  if(action==='quit-quiz'){quiz=null;tab='quiz';render();}
  if(action==='go-review'){quiz=null;tab='review';render();}
  if(action==='go-learn'){quiz=null;tab='learn';render();}
  if(action==='open-formula-name'){const f=byName(b.dataset.name);if(f){selectedId=f.id;selectedHerb=null;tab='learn';render();}}
- if(action==='retry-wrongs'){
-  const list=state.mistakes.slice(0,10).map(x=>({type:x.type,formulaId:x.formulaId,herbName:x.herbName,relation:x.relation}));
-  // Rebuild by original question kind, preserving a useful target for each error.
-  const qs=list.map(x=>{
-   if(x.type==='herb') {const h=HERBS[x.herbName];if(!h)return null;return makeHerbQuestion(h);}
-   if(x.type==='lineage'&&x.relation)return makeLineageQuestion(x.relation);
-   if(x.formulaId)return getQuestion(x.type,x.formulaId);
-   return null;
-  }).filter(Boolean);
-  if(qs.length){quiz={type:'review',questions:qs,index:0,answered:false,correct:0,wrong:0,review:true};tab='quiz';render();}
- }
- if(action==='retry-one'){
-   const item=state.mistakes.find(x=>x.qid===b.dataset.qid);if(item){let q=item.type==='herb'?makeHerbQuestion(HERBS[item.herbName]):item.type==='lineage'?makeLineageQuestion(item.relation):getQuestion(item.type,item.formulaId);if(q){quiz={type:'review',questions:[q],index:0,answered:false,correct:0,wrong:0,review:true};tab='quiz';render();}}
- }
- if(action==='clear-wrongs'){state.mistakes=[];save();render();}
+ if(action==='retry-wrongs'){startRecall(wrongFormulas().slice(0,2).map(x=>x.formula.id),'review');}
+ if(action==='retry-one'){startRecall([Number(b.dataset.id)],'review');}
 });
 function makeHerbQuestion(h){let actions=unique(DATA.herbs.map(x=>x.action));return {qid:`herb-${h.name}`,type:'herb',herbName:h.name,prompt:`<b>${esc(h.name)}</b>의 대표 작용으로 가장 알맞은 것은?`,clue:[h.group],correct:h.action,options:shuffle([h.action,...shuffle(actions.filter(x=>x!==h.action)).slice(0,3)]),explain:`${h.name}: ${h.action}. ${h.note}`};}
 function makeLineageQuestion(r){const answer=`추가: ${r.added.length?r.added.join(' · '):'없음'} / 제외: ${r.removed.length?r.removed.join(' · '):'없음'}`;const candidates=shuffle(RELATIONS.filter(x=>x.base!==r.base||x.target!==r.target)).slice(0,3).map(x=>`추가: ${x.added.length?x.added.join(' · '):'없음'} / 제외: ${x.removed.length?x.removed.join(' · '):'없음'}`);return {qid:`lineage-${r.base}-${r.target}`,type:'lineage',relation:r,prompt:`<b>${esc(r.base)}</b>에서 <b>${esc(r.target)}</b>으로 비교할 때, 구성 변화는?`,clue:[`${r.kind} 비교`],correct:answer,options:shuffle([answer,...candidates]),explain:r.why};}
 // Expose a simple no-framework save/reset facility for the user's local copy.
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&quiz){quiz=null;render();}});
 if(new URLSearchParams(window.location.search).get('start')==='daily'){
- startQuiz('daily',10);
+ startQuiz('daily',2);
  requestAnimationFrame(()=>$('#main').scrollIntoView({block:'start'}));
 }else{render();}
 initCloud();
