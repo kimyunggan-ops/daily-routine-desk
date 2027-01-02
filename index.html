@@ -531,8 +531,9 @@
     for(const k of [...previous,...visible])if(available.has(k)&&!seen.has(k)){seen.add(k);out.push(k);}
     return out;
   }
-  function applyTodoMixedOrder(list,d){
-    const rows=[...list.querySelectorAll('[data-todo-sort-id]')],map=new Map(rows.map(r=>[r.dataset.todoSortId,r]));
+  function applyTodoMixedOrder(list,d,calendar=false){
+    const selector=calendar?'[data-calendar-order-key]':'[data-todo-sort-id]';
+    const rows=[...list.querySelectorAll(selector)],map=new Map(rows.map(r=>[calendar?r.dataset.calendarOrderKey:r.dataset.todoSortId,r]));
     for(const k of mixedTodoKeys(todoOrderKeys(d),[...map.keys()]))list.append(map.get(k));
   }
   function prependTodoKey(date,key){
@@ -547,7 +548,9 @@
     if(seen.size!==visible.length||[...local.keys()].some(k=>!seen.has(k)))return false;
     d.todos=visible.filter(k=>local.has(k)).map(k=>local.get(k));
     // Keep temporarily unavailable Google items without turning them into local tasks.
-    d.todoOrder=[...visible,...todoOrderKeys(d).filter(k=>!seen.has(k)&&k.startsWith('g:'))];
+    const previous=todoOrderKeys(d).filter(k=>seen.has(k)||k.startsWith('g:'));
+    let i=0;
+    d.todoOrder=[...previous.map(k=>seen.has(k)?visible[i++]:k),...visible.slice(i)];
     return true;
   }
   function gcTaskRow(e,d,where){
@@ -558,10 +561,9 @@
     const title=document.createElement('span');title.className=calendar?'calendar-note-text':'todo-text';title.textContent=e.title;
     const detail=document.createElement('small');detail.className='gc-task-detail';detail.textContent=gcTimeLabel(e,selectedDate)+' · Google';
     content.append(title,detail);
-    if(!calendar){
-      li.dataset.todoSortId=gcTaskKey(e);
-      const handle=document.createElement('button');handle.type='button';handle.className='todo-drag-handle';handle.draggable=true;handle.title='끌어서 순서 변경';handle.setAttribute('aria-label','할 일 순서 변경. 방향키로 이동');handle.textContent='⠿';li.append(handle);
-    }
+    if(calendar)li.dataset.calendarOrderKey=gcTaskKey(e);
+    else li.dataset.todoSortId=gcTaskKey(e);
+    const handle=document.createElement('button');handle.type='button';handle.className=calendar?'calendar-drag-handle':'todo-drag-handle';handle.draggable=!calendar;handle.title='끌어서 순서 변경';handle.setAttribute('aria-label',(calendar?'일정':'할 일')+' 순서 변경. 방향키로 이동');handle.textContent='⠿';li.append(handle);
     li.append(check,content);
     if(gc.writable&&e.editable){
       const edit=document.createElement('button');edit.type='button';edit.className='gc-task-action';edit.textContent='수정';edit.disabled=gc.busy;edit.addEventListener('click',()=>gcOpenEditor(e));li.append(edit);
@@ -572,6 +574,7 @@
   function gcRenderTasks(where){
     const d=state.days[selectedDate]||{},events=gcSelectedEvents(),calendar=where==='calendar';
     const list=$(calendar?'#calendarNoteList':'#todoList');
+    if(calendar&&calendarDrag?.date===selectedDate&&calendarDrag.owner===(cloudUser?.id||null))return;
     if(!calendar&&todoDragDate===selectedDate&&cloudUser&&gc.connected&&(draggedTodoItem||todoTouchPointer!==null))return;
     list.querySelectorAll('[data-gc-task-row]').forEach(n=>n.remove());
     const visible=calendar?events:events.filter(e=>!gcTaskMeta(d,e).hidden);
@@ -579,7 +582,7 @@
     const emptySelector=calendar?'.calendar-note-empty':'.empty';
     if(visible.length)list.querySelectorAll(emptySelector).forEach(n=>n.remove());
     for(const e of visible)list.append(gcTaskRow(e,d,where));
-    if(!calendar)applyTodoMixedOrder(list,d);
+    applyTodoMixedOrder(list,d,calendar);
     if(!local.length&&!visible.length&&!list.querySelector(emptySelector)){
       const li=document.createElement('li');li.className=emptySelector.slice(1);li.textContent=calendar?'이 날짜에 등록된 일정이나 메모가 없습니다.':'오늘 등록된 할 일이 없습니다.';list.append(li);
     }
@@ -1121,11 +1124,12 @@
   }
   function renderCalendarNotes(){
     const date=selectedDate;
+    if(calendarDrag?.date===date&&calendarDrag.owner===(cloudUser?.id||null))return;
     const d=new Date(date+'T12:00:00');
     $('#calendarNoteDate').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})+' 일정 및 메모';
     const items=notesForDate(date);
     $('#calendarNoteCount').textContent=items.length?`총 ${items.length}건`:'기록 없음';
-    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}" data-calendar-sort-id="${esc(item.id)}"><button type="button" class="calendar-drag-handle" aria-label="일정 순서 변경. 방향키로 이동" title="끌어서 순서 변경">⠿</button><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="일정 및 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text" data-calendar-edit-trigger tabindex="0" role="button" title="클릭해서 수정" aria-label="일정 수정: ${esc(item.text)}">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="일정 및 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 일정이나 메모가 없습니다.</li>';
+    $('#calendarNoteList').innerHTML=items.length?items.map(item=>`<li class="calendar-note-item ${item.done?'done':''}" data-calendar-sort-id="${esc(item.id)}" data-calendar-order-key="${esc('l:'+item.id)}"><button type="button" class="calendar-drag-handle" aria-label="일정 순서 변경. 방향키로 이동" title="끌어서 순서 변경">⠿</button><input type="checkbox" data-calendar-note-done="${esc(item.id)}" aria-label="일정 및 메모 완료" ${item.done?'checked':''}><span class="calendar-note-text" data-calendar-edit-trigger tabindex="0" role="button" title="클릭해서 수정" aria-label="일정 수정: ${esc(item.text)}">${esc(item.text)}</span><button type="button" class="calendar-note-delete" data-calendar-note-delete="${esc(item.id)}" data-calendar-note-date="${date}" aria-label="일정 및 메모 삭제">×</button></li>`).join(''):'<li class="calendar-note-empty">이 날짜에 등록된 일정이나 메모가 없습니다.</li>';
     gcRender();
   }
   function renderTodos(d){
@@ -1549,20 +1553,15 @@
   somedayList.addEventListener('contextmenu',e=>{if(e.target.closest('.someday-drag-handle'))e.preventDefault();});
 
   // Calendar order is saved to both date-specific views, retaining the original objects.
-  function reorderCalendarNotes(date,ids){
-    const notes=notesForDate(date),byId=new Map(notes.map(n=>[n.id,n]));
-    if(ids.length!==notes.length||new Set(ids).size!==ids.length||ids.some(id=>!byId.has(id)))return false;
-    if(ids.every((id,i)=>notes[i].id===id))return false;
-    state.calendarNotes[date]=ids.map(id=>byId.get(id));
-    const todos=state.days[date]?.todos;
-    if(Array.isArray(todos)){
-      const linked=new Map(todos.filter(t=>byId.has(t.id)).map(t=>[t.id,t]));
-      const sorted=ids.filter(id=>linked.has(id)).map(id=>linked.get(id));
-      let i=0;
-      state.days[date].todos=todos.map(t=>linked.has(t.id)?sorted[i++]:t);
-      const d=state.days[date],old=todoOrderKeys(d),localKeys=d.todos.map(t=>'l:'+t.id),localSet=new Set(localKeys);let n=0;
-      if(old.length)d.todoOrder=[...old.filter(k=>k.startsWith('g:')||localSet.has(k)).map(k=>localSet.has(k)?localKeys[n++]:k),...localKeys.slice(n)];
-    }
+  function reorderCalendarNotes(date,keys){
+    if(date!==selectedDate)return false;
+    const notes=notesForDate(date),d=day();
+    const noteMap=new Map(notes.map(n=>['l:'+n.id,n]));
+    const expected=[...noteMap.keys(),...gcSelectedEvents().map(gcTaskKey)];
+    const set=new Set(keys);
+    if(keys.length!==expected.length||set.size!==keys.length||expected.some(k=>!set.has(k)))return false;
+    if(!commitMixedTodoKeys(d,keys))return false;
+    state.calendarNotes[date]=keys.filter(k=>noteMap.has(k)).map(k=>noteMap.get(k));
     return true;
   }
   const calendarSortList=$('#calendarNoteList');
@@ -1600,7 +1599,7 @@
   });
 
   let calendarDrag=null;
-  function calendarSortRows(){return [...calendarSortList.querySelectorAll('[data-calendar-sort-id]')];}
+  function calendarSortRows(){return [...calendarSortList.querySelectorAll('[data-calendar-order-key]')];}
   function calendarSortMove(){
     const t=calendarDrag;if(!t||!t.active||!calendarSortList.contains(t.item))return;
     const bounds=calendarSortList.getBoundingClientRect();
@@ -1620,22 +1619,22 @@
     calendarDrag=null;if(t.frame!==null)cancelAnimationFrame(t.frame);
     try{if(calendarSortList.hasPointerCapture(t.id))calendarSortList.releasePointerCapture(t.id);}catch(err){}
     t.item.classList.remove('dragging');
-    if(!t.active)return;
-    if(commit&&t.date===selectedDate&&calendarSortList.contains(t.item)&&reorderCalendarNotes(t.date,calendarSortRows().map(row=>row.dataset.calendarSortId))){
+    if(!t.active){renderCalendarNotes();return;}
+    if(commit&&t.date===selectedDate&&t.owner===(cloudUser?.id||null)&&calendarSortList.contains(t.item)&&reorderCalendarNotes(t.date,calendarSortRows().map(row=>row.dataset.calendarOrderKey))){
       save();renderCalendarNotes();renderTodos(day());showToast('일정 및 메모 순서를 저장했습니다.');
     }else renderCalendarNotes();
   }
   calendarSortList.addEventListener('pointerdown',e=>{
     const handle=e.target.closest('.calendar-drag-handle');
     if(!handle||e.button!==0||e.isPrimary===false||calendarDrag)return;
-    const item=handle.closest('[data-calendar-sort-id]');if(!item)return;
+    const item=handle.closest('[data-calendar-order-key]');if(!item)return;
     e.preventDefault();
-    calendarDrag={id:e.pointerId,item,date:selectedDate,x:e.clientX,y:e.clientY,startY:e.clientY,active:false,frame:null};
+    calendarDrag={id:e.pointerId,item,date:selectedDate,owner:cloudUser?.id||null,x:e.clientX,y:e.clientY,startY:e.clientY,active:false,frame:null};
     try{calendarSortList.setPointerCapture(e.pointerId);}catch(err){}
   });
   document.addEventListener('pointermove',e=>{
     const t=calendarDrag;if(!t||t.id!==e.pointerId)return;
-    if(t.date!==selectedDate||!calendarSortList.contains(t.item)){finishCalendarSort(e,false);return;}
+    if(t.date!==selectedDate||t.owner!==(cloudUser?.id||null)||!calendarSortList.contains(t.item)){finishCalendarSort(e,false);return;}
     e.preventDefault();t.x=e.clientX;t.y=e.clientY;
     if(!t.active){if(Math.abs(t.y-t.startY)<5)return;t.active=true;t.item.classList.add('dragging');t.frame=requestAnimationFrame(calendarSortScroll);}
     calendarSortMove();
@@ -1647,10 +1646,10 @@
   calendarSortList.addEventListener('keydown',e=>{
     const handle=e.target.closest('.calendar-drag-handle');if(!handle||!['ArrowUp','ArrowDown'].includes(e.key)||calendarDrag)return;
     e.preventDefault();
-    const id=handle.closest('[data-calendar-sort-id]').dataset.calendarSortId,ids=calendarSortRows().map(row=>row.dataset.calendarSortId),i=ids.indexOf(id),j=i+(e.key==='ArrowUp'?-1:1);
+    const id=handle.closest('[data-calendar-order-key]').dataset.calendarOrderKey,ids=calendarSortRows().map(row=>row.dataset.calendarOrderKey),i=ids.indexOf(id),j=i+(e.key==='ArrowUp'?-1:1);
     if(i<0||j<0||j>=ids.length)return;
     [ids[i],ids[j]]=[ids[j],ids[i]];
-    if(reorderCalendarNotes(selectedDate,ids)){save();renderCalendarNotes();renderTodos(day());calendarSortRows().find(row=>row.dataset.calendarSortId===id)?.querySelector('.calendar-drag-handle')?.focus();showToast('일정 및 메모 순서를 저장했습니다.');}
+    if(reorderCalendarNotes(selectedDate,ids)){save();renderCalendarNotes();renderTodos(day());calendarSortRows().find(row=>row.dataset.calendarOrderKey===id)?.querySelector('.calendar-drag-handle')?.focus();showToast('일정 및 메모 순서를 저장했습니다.');}
   });
 
   function applyDashboardLayout(){
